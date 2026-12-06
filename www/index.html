@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <title>POCKETPCB</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body { background: #090c10; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow: hidden; }
+    #header {
+      position: fixed; top: 0; left: 76px; right: 76px; height: 28px;
+      background: #161b22; border-bottom: 1px solid #30363d;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 10px; font-size: 11px; font-family: monospace; z-index: 20;
+    }
+    .brand { color: #58a6ff; font-weight: 700; letter-spacing: 0.6px; }
+    .coords { color: #8b949e; }
+    .sel-badge { color: #3fb950; font-weight: 600; }
+    .rail {
+      position: fixed; top: 0; bottom: 0; width: 76px;
+      background: #161b22; display: flex; flex-direction: column;
+      padding: 5px; gap: 4px; z-index: 25; overflow-y: auto;
+    }
+    #leftbar { left: 0; border-right: 1px solid #30363d; padding-left: max(5px, env(safe-area-inset-left)); }
+    #rightbar { right: 0; border-left: 1px solid #30363d; padding-right: max(5px, env(safe-area-inset-right)); }
+    .sec-label { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.8px; color: #6e7681; text-align: center; margin-top: 2px; font-weight: 700; }
+    .tool-btn {
+      width: 100%; background: #21262d; color: #c9d1d9; border: 1px solid #30363d;
+      border-radius: 5px; padding: 5px 2px; font-size: 9.5px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; flex-shrink: 0;
+    }
+    .tool-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .tool-btn.active { background: #1f6feb; color: #fff; border-color: #58a6ff; }
+    .tool-btn.multi.active { background: #8957e5; color: #fff; border-color: #bc8cff; }
+    .tool-btn.red.active { background: #da3633; border-color: #ff7b72; }
+    .tool-btn.blue.active { background: #1f6feb; border-color: #79c0ff; }
+    .tool-btn.via.active { background: #9e6a03; color: #fff; border-color: #e3b341; }
+    .tool-btn.add-btn { background: #238636; color: #fff; border-color: #3fb950; font-weight: 700; }
+    .tool-btn.danger { color: #f85149; }
+    .zoom-row { display: flex; gap: 3px; width: 100%; }
+    .zoom-row .tool-btn { flex: 1; padding: 4px 0; font-size: 13px; }
+    .spacer { flex-grow: 1; }
+    canvas { display: block; touch-action: none; }
+    /* Custom Dark Component Library Modal */
+    #partModal {
+      display: none; position: fixed; inset: 0; background: rgba(1, 4, 9, 0.82);
+      z-index: 50; align-items: center; justify-content: center; padding: 16px;
+    }
+    #partModal.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 560px; max-height: 88vh; background: #161b22;
+      border: 1px solid #30363d; border-radius: 10px; display: flex; flex-direction: column;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.75); overflow: hidden;
+    }
+    .modal-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: #0d1117; border-bottom: 1px solid #30363d;
+    }
+    .modal-hdr h3 { font-size: 13px; color: #58a6ff; letter-spacing: 0.5px; }
+    .close-btn { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; border-radius: 5px; padding: 4px 10px; font-size: 11px; font-weight: 700; }
+    .cat-tabs {
+      display: flex; gap: 6px; padding: 8px 12px; background: #161b22;
+      border-bottom: 1px solid #30363d; overflow-x: auto; flex-shrink: 0;
+    }
+    .cat-tab {
+      background: #21262d; color: #8b949e; border: 1px solid #30363d;
+      border-radius: 14px; padding: 4px 10px; font-size: 10px; font-weight: 600; white-space: nowrap;
+    }
+    .cat-tab.active { background: #1f6feb; color: #fff; border-color: #58a6ff; }
+    .part-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px; padding: 12px; overflow-y: auto;
+    }
+    .part-card {
+      background: #0d1117; border: 1px solid #30363d; border-radius: 7px;
+      padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      text-align: center; cursor: pointer;
+    }
+    .part-card:active { border-color: #3fb950; background: #13231a; }
+    .part-card canvas { width: 64px; height: 48px; background: #090c10; border-radius: 4px; border: 1px solid #21262d; }
+    .part-name { font-size: 10.5px; font-weight: 700; color: #e6edf3; }
+    .part-pkg { font-size: 9px; font-family: monospace; color: #8b949e; }
+      .file-row { display: flex; justify-content: space-between; align-items: center; background: #0d1117; border: 1px solid #30363d; padding: 8px 10px; border-radius: 6px; margin-bottom: 6px; }
+    .file-row span { font-size: 11px; font-family: monospace; color: #e6edf3; }
+    .mini-btn { background: #1f6feb; color: #fff; border: none; border-radius: 4px; padding: 5px 9px; font-size: 10px; font-weight: 700; margin-left: 4px; }
+    .mini-btn.del { background: #da3633; }
+    .exp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div id="bootScreen" style="position:fixed;inset:0;background:#090c10;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity 0.45s;">
+    <svg width="88" height="88" viewBox="0 0 108 108">
+      <circle cx="54" cy="54" r="34" fill="none" stroke="#21262d" stroke-width="2"/>
+      <path fill="#8b949e" d="M45,28 H48 V35 H45 Z M52.5,28 H55.5 V35 H52.5 Z M60,28 H63 V35 H60 Z M45,73 H48 V80 H45 Z M52.5,73 H55.5 V80 H52.5 Z M60,73 H63 V80 H60 Z M28,45 H35 V48 H28 Z M28,52.5 H35 V55.5 H28 Z M28,60 H35 V63 H28 Z M73,45 H80 V48 H73 Z M73,52.5 H80 V55.5 H73 Z M73,60 H80 V63 H73 Z"/>
+      <path fill="#e6edf3" d="M39,35 H69 A4,4 0 0 1 73,39 V69 A4,4 0 0 1 69,73 H39 A4,4 0 0 1 35,69 V39 A4,4 0 0 1 39,35 Z M40,40 V68 H68 V40 Z"/>
+      <circle cx="54" cy="54" r="5.5" fill="#e3b341"/>
+      <circle cx="44.5" cy="44.5" r="2" fill="#58a6ff"/>
+    </svg>
+    <div style="font-family:monospace;font-size:20px;font-weight:800;letter-spacing:5px;color:#e6edf3;">POCKET<span style="color:#e3b341;">PCB</span></div>
+    <div style="font-family:monospace;font-size:9.5px;letter-spacing:2.5px;color:#8b949e;">PCB DESIGN STUDIO</div>
+  </div>
+  <script>
+    (function(){
+      var s = document.getElementById("bootScreen");
+      if(s){ setTimeout(function(){ s.style.opacity="0"; setTimeout(function(){ if(s && s.parentNode) s.parentNode.removeChild(s); }, 450); }, 2400); }
+    })();
+  </script>
+  <div id="header">
+    <span class="brand" id="projTitle">POCKETPCB</span>
+    <span class="coords" id="hudCoords">X: 0.00mm  Y: 0.00mm | 90%</span>
+    <div style="display:flex;gap:8px;align-items:center;"><button id="sfxBtn" onclick="toggleSfx()" style="background:#21262d;color:#e3b341;border:1px solid #e3b341;border-radius:4px;padding:2px 7px;font-size:9.5px;font-family:monospace;font-weight:700;cursor:pointer;">🔊 SFX:ON</button><button onclick="openAboutModal()" style="background:#21262d;color:#58a6ff;border:1px solid #30363d;border-radius:4px;padding:2px 6px;font-size:9.5px;font-family:monospace;font-weight:700;cursor:pointer;">ⓘ</button><span class="sel-badge" id="hudSel">SEL: NONE</span></div>
+  </div>
+  <div id="leftbar" class="rail">
+    <div class="sec-label">Route</div>
+    <button id="toolSelect" class="tool-btn active" onclick="handleSelectBtn()">
+      <svg viewBox="0 0 24 24"><path d="M5 3l14 9-7 2-3 7z"/></svg>
+      <span id="selectLabel">Select</span>
+    </button>
+    <button id="toolTop" class="tool-btn red" onclick="setTool('top')">
+      <svg viewBox="0 0 24 24"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 17h5l5-10"/></svg>
+      <span>Top Cu</span>
+    </button>
+    <button id="toolBot" class="tool-btn blue" onclick="setTool('bottom')">
+      <svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 7h5l5 10"/></svg>
+      <span>Bot Cu</span>
+    </button>
+    <button id="toolVia" class="tool-btn via" onclick="setTool('via')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg>
+      <span>Via</span>
+    </button>
+    <div class="spacer"></div>
+    <div class="sec-label">Board</div>
+    <button class="tool-btn" onclick="toggleBoardSize(this)"><span>100x60</span></button>
+    <button class="tool-btn" onclick="toggleGrid(this)"><span>Grid 2.54</span></button>
+    <button class="tool-btn" onclick="toggleLayers(this)"><span>Lyr: ALL</span></button>
+    <button class="tool-btn" style="border-color:#58a6ff;color:#58a6ff;" onclick="openGerberViewer()"><span>Gbr View</span></button>
+    <div style="display:flex;flex-direction:column;gap:4px;width:100%;">
+      <button class="tool-btn" style="width:100%;padding:8px 0;font-size:15px;font-weight:700;" onclick="zoomBy(1.2)">+</button>
+      <button class="tool-btn" style="width:100%;padding:7px 0;font-size:13px;" onclick="resetView()">⌂</button>
+      <button class="tool-btn" style="width:100%;padding:8px 0;font-size:15px;font-weight:700;" onclick="zoomBy(0.8)">−</button>
+    </div>
+  </div>
+  <canvas id="pcbCanvas"></canvas>
+  <div id="rightbar" class="rail">
+    <div class="sec-label">Parts</div>
+    <button class="tool-btn add-btn" onclick="openPartModal()">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <span>Add Part</span>
+    </button>
+    <button class="tool-btn" onclick="copySelected()"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
+    <button class="tool-btn" onclick="rotateSelected()"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>Rotate</span></button>
+    <button class="tool-btn danger" onclick="deleteSelected()"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span>Delete</span></button>
+    <button class="tool-btn" onclick="undoLast()"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
+    <div class="spacer"></div>
+    <div class="sec-label">File</div>
+    <button class="tool-btn" onclick="openFileModal()"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><span>Projects</span></button>
+    <button class="tool-btn" onclick="openExportModal()"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg><span>Export</span></button>
+  </div>
+
+  <!-- Dark Component Drawer -->
+  <div id="partModal" onclick="if(event.target===this)closePartModal()">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <h3>COMPONENT FOOTPRINT LIBRARY</h3>
+        <button class="close-btn" onclick="closePartModal()">CLOSE</button>
+      </div>
+      <div class="cat-tabs" id="catTabs"></div>
+      <div class="part-grid" id="partGrid"></div>
+    </div>
+  </div>
+  <div id="fileModal" style="display:none;position:fixed;inset:0;background:rgba(1,4,9,0.85);z-index:55;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box">
+      <div class="modal-hdr"><h3 id="fmTitle">PROJECT MANAGER</h3><button class="close-btn" onclick="document.getElementById('fileModal').style.display='none'">CLOSE</button></div>
+      <div id="fmBody" style="padding:12px;overflow-y:auto;"></div>
+    </div>
+  </div>
+  <input type="file" id="jsonLoader" accept="*/*" style="display:none" onchange="loadFromFile(event)" />
+  <div id="gbrModal" style="display:none;position:fixed;inset:0;background:#090c10;z-index:60;flex-direction:column;">
+    <div style="height:36px;background:#161b22;border-bottom:1px solid #30363d;display:flex;align-items:center;justify-content:space-between;padding:0 12px;">
+      <span style="color:#58a6ff;font-size:12px;font-weight:700;font-family:monospace;">RS-274X GERBER & DRILL INSPECTOR</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="mini-btn" style="background:#238636;" onclick="document.getElementById('gbrFileInp').click()">OPEN .GBR</button>
+        <button class="close-btn" onclick="document.getElementById('gbrModal').style.display='none'">CLOSE</button>
+      </div>
+    </div>
+    <div id="gbrToggles" style="display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px;background:#0d1117;border-bottom:1px solid #30363d;"></div>
+    <canvas id="gbrCanvas" style="flex:1;width:100%;touch-action:none;"></canvas>
+  </div>
+  <input type="file" id="gbrFileInp" accept="*/*" style="display:none" onchange="loadExternalGerber(event)" />
+  <script>
+    const canvas = document.getElementById('pcbCanvas');
+    const ctx = canvas.getContext('2d');
+    const hudCoords = document.getElementById('hudCoords');
+    const hudSel = document.getElementById('hudSel');
+    const projTitle = document.getElementById('projTitle');
+
+    let GRID = 20, tool = 'select', scale = 0.9, layerFilter = 'ALL', projectName = 'untitled_pcb';
+    const PX_PER_MM = 20 / 2.54;
+    let offsetX = window.innerWidth / 2, offsetY = (window.innerHeight + 28) / 2;
+
+    const BOARD_SIZES = [{ label: '100x60', w: 780, h: 480 }, { label: '150x90', w: 1180, h: 700 }, { label: '70x40', w: 560, h: 320 }];
+    let boardIdx = 0, board = { ...BOARD_SIZES[0] };
+
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; offsetX = canvas.width / 2; offsetY = (canvas.height + 28) / 2; }
+    window.addEventListener('resize', resize); resize();
+
+    function resetView() { scale = 0.9; offsetX = canvas.width / 2; offsetY = (canvas.height + 28) / 2; updateHUD(0, 0); draw(); }
+    function zoomBy(f) { scale = Math.min(Math.max(0.25, scale * f), 4.5); updateHUD(0, 0); draw(); }
+    function toggleBoardSize(b) { boardIdx = (boardIdx + 1) % BOARD_SIZES.length; board = { ...BOARD_SIZES[boardIdx] }; b.querySelector('span').innerText = board.label; draw(); }
+    function toggleGrid(b) { GRID = GRID === 20 ? 10 : 20; b.querySelector('span').innerText = GRID === 20 ? 'Grid 2.54' : 'Grid 1.27'; draw(); }
+
+    const LIB = {
+      // Power
+      vcc: { name: 'VCC Rail', pkg: '+5V / +3V3', cat: 'Power', prefix: 'VCC', w: 28, h: 28, isPower: 'vcc', pads: [{ num: 'VCC', dx: 0, dy: 0, shape: 'square' }] },
+      gnd: { name: 'GND Rail', pkg: 'Ground', cat: 'Power', prefix: 'GND', w: 28, h: 28, isPower: 'gnd', pads: [{ num: 'GND', dx: 0, dy: 0, shape: 'square' }] },
+      to220: { name: 'Regulator 7805', pkg: 'TO-220', cat: 'Power', prefix: 'REG', w: 76, h: 34, pads: [{ num: 'IN', dx: -20, dy: 0 }, { num: 'GND', dx: 0, dy: 0 }, { num: 'OUT', dx: 20, dy: 0 }] },
+      ams1117: { name: 'LDO 3.3V', pkg: 'SOT-223', cat: 'Power', prefix: 'U', w: 54, h: 38, pads: [{ num: 'GND', dx: -20, dy: 20, smd: true }, { num: 'OUT', dx: 0, dy: 20, smd: true }, { num: 'IN', dx: 20, dy: 20, smd: true }, { num: 'TAB', dx: 0, dy: -20, smd: true }] },
+      fuse5x20: { name: 'Glass Fuse', pkg: 'FUSE-5x20', cat: 'Power', prefix: 'F', w: 120, h: 36, pads: [{ num: '1', dx: -60, dy: 0, shape: 'square' }, { num: '2', dx: 60, dy: 0 }] },
+      dcjack: { name: 'DC Barrel Jack', pkg: 'DC-5.5mm', cat: 'Power', prefix: 'J', w: 74, h: 54, pads: [{ num: '+', dx: -20, dy: 0, shape: 'square' }, { num: '-', dx: 20, dy: -20 }, { num: 'SW', dx: 20, dy: 20 }] },
+      bat2032: { name: 'Coin Cell CR2032', pkg: 'BAT-20MM', cat: 'Power', prefix: 'BT', w: 84, h: 84, isRound: true, pads: [{ num: '+', dx: -40, dy: 0, shape: 'square' }, { num: '-', dx: 40, dy: 0 }] },
+
+      // Passives
+      resistor: { name: 'Resistor', pkg: 'AXIAL-0.4', cat: 'Passives', prefix: 'R', w: 60, h: 22, pads: [{ num: '1', dx: -40, dy: 0 }, { num: '2', dx: 40, dy: 0 }] },
+      cap: { name: 'Ceramic Cap', pkg: 'RAD-0.2', cat: 'Passives', prefix: 'C', w: 34, h: 34, pads: [{ num: '1', dx: -20, dy: 0 }, { num: '2', dx: 20, dy: 0 }] },
+      ecap: { name: 'Electrolytic Cap', pkg: 'RB-5mm', cat: 'Passives', prefix: 'C', w: 42, h: 42, isRound: true, pads: [{ num: '+', dx: -20, dy: 0, shape: 'square' }, { num: '-', dx: 20, dy: 0 }] },
+      smd0805: { name: 'SMD Passive', pkg: '0805', cat: 'Passives', prefix: 'SMD', w: 36, h: 18, pads: [{ num: '1', dx: -20, dy: 0, smd: true }, { num: '2', dx: 20, dy: 0, smd: true }] },
+      smd1206: { name: 'SMD Power Passive', pkg: '1206', cat: 'Passives', prefix: 'SMD', w: 48, h: 24, pads: [{ num: '1', dx: -20, dy: 0, smd: true }, { num: '2', dx: 20, dy: 0, smd: true }] },
+      inductor: { name: 'Toroid Inductor', pkg: 'IND-10MM', cat: 'Passives', prefix: 'L', w: 48, h: 48, isRound: true, pads: [{ num: '1', dx: -20, dy: 0 }, { num: '2', dx: 20, dy: 0 }] },
+      pot: { name: 'Potentiometer', pkg: 'TRIM-3P', cat: 'Passives', prefix: 'RV', w: 54, h: 54, isRound: true, pads: [{ num: '1', dx: -20, dy: 20 }, { num: '2', dx: 0, dy: -20 }, { num: '3', dx: 20, dy: 20 }] },
+
+      // Discrete
+      diode: { name: 'Diode 1N4148', pkg: 'DO-35', cat: 'Discrete', prefix: 'D', w: 56, h: 20, pads: [{ num: 'A', dx: -40, dy: 0 }, { num: 'K', dx: 40, dy: 0, shape: 'square' }] },
+      diode1n4007: { name: 'Rectifier 1N4007', pkg: 'DO-41', cat: 'Discrete', prefix: 'D', w: 72, h: 24, pads: [{ num: 'A', dx: -40, dy: 0 }, { num: 'K', dx: 40, dy: 0, shape: 'square' }] },
+      led: { name: 'LED 5mm', pkg: 'LED-5MM', cat: 'Discrete', prefix: 'LED', w: 36, h: 36, isRound: true, pads: [{ num: 'A', dx: -20, dy: 0 }, { num: 'K', dx: 20, dy: 0, shape: 'square' }] },
+      rgbled: { name: 'RGB LED 5mm', pkg: 'LED-4P', cat: 'Discrete', prefix: 'LED', w: 44, h: 44, isRound: true, pads: [{ num: 'R', dx: -20, dy: -20 }, { num: 'C', dx: -20, dy: 20, shape: 'square' }, { num: 'G', dx: 20, dy: -20 }, { num: 'B', dx: 20, dy: 20 }] },
+      to92: { name: 'BJT / MOSFET', pkg: 'TO-92', cat: 'Discrete', prefix: 'Q', w: 36, h: 28, isRound: true, pads: [{ num: '1', dx: -20, dy: 0 }, { num: '2', dx: 0, dy: 0 }, { num: '3', dx: 20, dy: 0 }] },
+      sot23: { name: 'SMD Transistor', pkg: 'SOT-23', cat: 'Discrete', prefix: 'Q', w: 34, h: 34, pads: [{ num: '1', dx: -20, dy: -20, smd: true }, { num: '2', dx: -20, dy: 20, smd: true }, { num: '3', dx: 20, dy: 0, smd: true }] },
+      bridge: { name: 'Bridge Rectifier', pkg: 'DB107', cat: 'Discrete', prefix: 'BR', w: 54, h: 54, pads: [{ num: '+', dx: -20, dy: -20, shape: 'square' }, { num: '-', dx: 20, dy: -20 }, { num: '~', dx: -20, dy: 20 }, { num: '~', dx: 20, dy: 20 }] },
+
+      // ICs
+      optocoupler: { name: 'Optocoupler 4N35', pkg: 'DIP-6', cat: 'ICs', prefix: 'U', w: 80, h: 110, pads: [{ num: '1', dx: -60, dy: -40 }, { num: '2', dx: -60, dy: 0 }, { num: '3', dx: -60, dy: 40 }, { num: '4', dx: 60, dy: 40 }, { num: '5', dx: 60, dy: 0 }, { num: '6', dx: 60, dy: -40 }] },
+      dip8: { name: 'IC 8-Pin (555/OpAmp)', pkg: 'DIP-8', cat: 'ICs', prefix: 'U', w: 80, h: 150, pads: [{ num: '1', dx: -60, dy: -60 }, { num: '2', dx: -60, dy: -20 }, { num: '3', dx: -60, dy: 20 }, { num: '4', dx: -60, dy: 60 }, { num: '5', dx: 60, dy: 60 }, { num: '6', dx: 60, dy: 20 }, { num: '7', dx: 60, dy: -20 }, { num: '8', dx: 60, dy: -60 }] },
+      soic8: { name: 'SMD Op-Amp 8P', pkg: 'SOIC-8', cat: 'ICs', prefix: 'U', w: 46, h: 74, pads: [{ num: '1', dx: -40, dy: -30, smd: true }, { num: '2', dx: -40, dy: -10, smd: true }, { num: '3', dx: -40, dy: 10, smd: true }, { num: '4', dx: -40, dy: 30, smd: true }, { num: '5', dx: 40, dy: 30, smd: true }, { num: '6', dx: 40, dy: 10, smd: true }, { num: '7', dx: 40, dy: -10, smd: true }, { num: '8', dx: 40, dy: -30, smd: true }] },
+      dip14: { name: 'IC 14-Pin Logic', pkg: 'DIP-14', cat: 'ICs', prefix: 'U', w: 80, h: 270, pads: [{ num: '1', dx: -60, dy: -120 }, { num: '2', dx: -60, dy: -80 }, { num: '3', dx: -60, dy: -40 }, { num: '4', dx: -60, dy: 0 }, { num: '5', dx: -60, dy: 40 }, { num: '6', dx: -60, dy: 80 }, { num: '7', dx: -60, dy: 120 }, { num: '8', dx: 60, dy: 120 }, { num: '9', dx: 60, dy: 80 }, { num: '10', dx: 60, dy: 40 }, { num: '11', dx: 60, dy: 0 }, { num: '12', dx: 60, dy: -40 }, { num: '13', dx: 60, dy: -80 }, { num: '14', dx: 60, dy: -120 }] },
+      dip16: { name: 'IC 16-Pin (595/293D)', pkg: 'DIP-16', cat: 'ICs', prefix: 'U', w: 80, h: 310, pads: [{ num: '1', dx: -60, dy: -140 }, { num: '2', dx: -60, dy: -100 }, { num: '3', dx: -60, dy: -60 }, { num: '4', dx: -60, dy: -20 }, { num: '5', dx: -60, dy: 20 }, { num: '6', dx: -60, dy: 60 }, { num: '7', dx: -60, dy: 100 }, { num: '8', dx: -60, dy: 140 }, { num: '9', dx: 60, dy: 140 }, { num: '10', dx: 60, dy: 100 }, { num: '11', dx: 60, dy: 60 }, { num: '12', dx: 60, dy: 20 }, { num: '13', dx: 60, dy: -20 }, { num: '14', dx: 60, dy: -60 }, { num: '15', dx: 60, dy: -100 }, { num: '16', dx: 60, dy: -140 }] },
+      soic16: { name: 'SMD Logic 16P', pkg: 'SOIC-16', cat: 'ICs', prefix: 'U', w: 46, h: 154, pads: Array.from({length: 8}, (_, i) => ({ num: String(i + 1), dx: -40, dy: -70 + i * 20, smd: true })).concat(Array.from({length: 8}, (_, i) => ({ num: String(16 - i), dx: 40, dy: -70 + i * 20, smd: true }))) },
+      xtal: { name: 'Crystal Osc', pkg: 'HC-49S', cat: 'ICs', prefix: 'Y', w: 66, h: 28, pads: [{ num: '1', dx: -20, dy: 0 }, { num: '2', dx: 20, dy: 0 }] },
+
+      // IO
+      usbc: { name: 'USB-C Port', pkg: 'USB-C-6P', cat: 'IO', prefix: 'USB', w: 70, h: 90, pads: [{ num: 'GND', dx: -20, dy: -40 }, { num: 'VCC', dx: -20, dy: -20 }, { num: 'D-', dx: -20, dy: 0 }, { num: 'D+', dx: -20, dy: 20 }, { num: 'GND', dx: -20, dy: 40 }] },
+      audiojack: { name: 'Audio Jack 3.5mm', pkg: 'TRS-3.5', cat: 'IO', prefix: 'J', w: 66, h: 54, pads: [{ num: 'GND', dx: -20, dy: 0, shape: 'square' }, { num: 'L', dx: 20, dy: -20 }, { num: 'R', dx: 20, dy: 20 }] },
+      screw2: { name: 'Screw Terminal 2P', pkg: 'TB-2P', cat: 'IO', prefix: 'J', w: 54, h: 74, pads: [{ num: '1', dx: 0, dy: -20, shape: 'square' }, { num: '2', dx: 0, dy: 20 }] },
+      screw3: { name: 'Screw Terminal 3P', pkg: 'TB-3P', cat: 'IO', prefix: 'J', w: 54, h: 114, pads: [{ num: '1', dx: 0, dy: -40, shape: 'square' }, { num: '2', dx: 0, dy: 0 }, { num: '3', dx: 0, dy: 40 }] },
+      header4: { name: 'Pin Header 1x4', pkg: 'HDR-1x4', cat: 'IO', prefix: 'J', w: 30, h: 150, pads: [{ num: '1', dx: 0, dy: -60, shape: 'square' }, { num: '2', dx: 0, dy: -20 }, { num: '3', dx: 0, dy: 20 }, { num: '4', dx: 0, dy: 60 }] },
+      header8: { name: 'Pin Header 1x8', pkg: 'HDR-1x8', cat: 'IO', prefix: 'J', w: 30, h: 310, pads: Array.from({length: 8}, (_, i) => ({ num: String(i + 1), dx: 0, dy: -140 + i * 40, shape: i === 0 ? 'square' : undefined })) },
+      idc10: { name: 'Dual Header 2x5', pkg: 'IDC-2x5', cat: 'IO', prefix: 'J', w: 54, h: 190, pads: Array.from({length: 5}, (_, i) => ({ num: String(i * 2 + 1), dx: -20, dy: -80 + i * 40, shape: i === 0 ? 'square' : undefined })).concat(Array.from({length: 5}, (_, i) => ({ num: String(i * 2 + 2), dx: 20, dy: -80 + i * 40 }))) },
+      dipsw4: { name: 'DIP Switch 4-Way', pkg: 'DIPSW-4', cat: 'IO', prefix: 'SW', w: 74, h: 94, pads: Array.from({length: 4}, (_, i) => ({ num: String(i + 1), dx: -40, dy: -30 + i * 20 })).concat(Array.from({length: 4}, (_, i) => ({ num: String(8 - i), dx: 40, dy: -30 + i * 20 }))) },
+      relay5v: { name: '5V SPDT Relay', pkg: 'SRD-05V', cat: 'IO', prefix: 'K', w: 150, h: 120, pads: [{ num: 'COIL1', dx: -60, dy: -40 }, { num: 'COM', dx: -60, dy: 0 }, { num: 'COIL2', dx: -60, dy: 40 }, { num: 'NO', dx: 60, dy: -40 }, { num: 'NC', dx: 60, dy: 40 }] },
+      switch: { name: 'Tactile Switch', pkg: 'SW-6x6', cat: 'IO', prefix: 'SW', w: 50, h: 50, pads: [{ num: '1', dx: -40, dy: -20 }, { num: '2', dx: 40, dy: -20 }, { num: '3', dx: -40, dy: 20 }, { num: '4', dx: 40, dy: 20 }] },
+      buzzer: { name: 'Piezo Buzzer', pkg: 'BUZ-12MM', cat: 'IO', prefix: 'BZ', w: 66, h: 66, isRound: true, pads: [{ num: '+', dx: -20, dy: 0, shape: 'square' }, { num: '-', dx: 20, dy: 0 }] },
+      mounthole: { name: 'Mounting Hole', pkg: 'M3-HOLE', cat: 'IO', prefix: 'H', w: 34, h: 34, isRound: true, pads: [{ num: 'M3', dx: 0, dy: 0 }] }
+    };
+    let components = [{ id: 1, type: 'dip8', ref: 'U1', x: 0, y: 0, rot: 0 }, { id: 2, type: 'vcc', ref: 'VCC1', x: -160, y: -120, rot: 0 }, { id: 3, type: 'gnd', ref: 'GND1', x: -160, y: 120, rot: 0 }];
+    let traces = [], vias = [], history = [], selectedIds = [], selectedWireIndices = [], selectedViaIndices = [], selectedWireIdx = null, selectedViaIdx = null, wireDragHandle = null;
+    let activeRoute = null, cursorPt = null, snappedPadPt = null, boxSelect = null, isPanning = false, isDraggingParts = false;
+    let dragLastGrid = { x: 0, y: 0 }, lastTouch = { x: 0, y: 0 }, pinchDist = null, initialScale = 1, activeCat = 'All';
+
+    function getCompPadCoords(c) {
+      const tpl = LIB[c.type]; if (!tpl) return [];
+      const rad = (c.rot * Math.PI) / 180, cos = Math.round(Math.cos(rad)), sin = Math.round(Math.sin(rad));
+      return tpl.pads.map(p => ({ x: c.x + (p.dx * cos - p.dy * sin), y: c.y + (p.dx * sin + p.dy * cos) }));
+    }
+
+    function pushHistory() { history.push(JSON.stringify({ components, traces, vias })); if (history.length > 40) history.shift(); }
+    function undoLast() {
+      if (!history.length) return;
+      const p = JSON.parse(history.pop());
+      components = p.components; traces = p.traces; vias = p.vias;
+      clearSelection(); updateHUD(0, 0); draw();
+    }
+
+    const saved = localStorage.getItem('pocketpcb_v3');
+    if (saved) {
+      try {
+        const d = JSON.parse(saved);
+        components = d.components || components; traces = d.traces || []; vias = d.vias || [];
+        if (d.projectName) { projectName = d.projectName; projTitle.innerText = 'POCKETPCB - ' + projectName; }
+      } catch (e) {}
+    }
+
+    function openPartModal() { renderModal(); document.getElementById('partModal').classList.add('open'); }
+    function closePartModal() { document.getElementById('partModal').classList.remove('open'); }
+
+    function renderModal() {
+      const cats = ['All', 'Power', 'Passives', 'Discrete', 'ICs', 'IO'];
+      document.getElementById('catTabs').innerHTML = cats.map(c =>
+        `<button class="cat-tab ${activeCat === c ? 'active' : ''}" onclick="activeCat='${c}';renderModal()">${c}</button>`
+      ).join('');
+
+      const grid = document.getElementById('partGrid');
+      grid.innerHTML = '';
+      Object.entries(LIB).forEach(([key, tpl]) => {
+        if (activeCat !== 'All' && tpl.cat !== activeCat) return;
+        const card = document.createElement('div');
+        card.className = 'part-card';
+        card.onclick = () => { closePartModal(); placeNewPart(key); };
+        const prev = document.createElement('canvas');
+        prev.width = 64; prev.height = 48;
+        drawThumb(prev.getContext('2d'), tpl);
+        card.appendChild(prev);
+        card.innerHTML += `<div class="part-name">${tpl.name}</div><div class="part-pkg">${tpl.pkg}</div>`;
+        card.querySelector('canvas').replaceWith(prev);
+        grid.appendChild(card);
+      });
+    }
+
+    function drawThumb(c2, tpl) {
+      c2.save(); c2.translate(32, 24);
+      const s = Math.min(48 / (tpl.w + 30), 36 / (tpl.h + 30), 0.45);
+      c2.scale(s, s);
+      if (tpl.isPower === 'vcc') {
+        c2.strokeStyle = '#ff7b72'; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(0, 6); c2.lineTo(0, -12); c2.moveTo(-12, -12); c2.lineTo(12, -12); c2.stroke();
+      } else if (tpl.isPower === 'gnd') {
+        c2.strokeStyle = '#58a6ff'; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(0, -8); c2.lineTo(0, 6); c2.moveTo(-12, 6); c2.lineTo(12, 6); c2.moveTo(-8, 12); c2.lineTo(8, 12); c2.stroke();
+      } else {
+        c2.strokeStyle = '#f0f6fc'; c2.lineWidth = 2.5;
+        if (tpl.isRound) { c2.beginPath(); c2.arc(0, 0, tpl.w / 2, 0, Math.PI * 2); c2.stroke(); }
+        else c2.strokeRect(-tpl.w / 2, -tpl.h / 2, tpl.w, tpl.h);
+      }
+      tpl.pads.forEach(p => {
+        c2.fillStyle = p.shape === 'square' ? '#58a6ff' : '#e3b341';
+        if (p.smd || p.shape === 'square') c2.fillRect(p.dx - 6, p.dy - 6, 12, 12);
+        else { c2.beginPath(); c2.arc(p.dx, p.dy, 6, 0, Math.PI * 2); c2.fill(); }
+      });
+      c2.restore();
+    }
+    function clearSelection() { selectedIds = []; selectedWireIndices = []; selectedViaIndices = []; selectedWireIdx = null; selectedViaIdx = null; wireDragHandle = null; }
+    function handleSelectBtn() { if (tool === 'select') setTool('multiselect'); else setTool('select'); }
+    function setTool(newTool) {
+      tool = newTool;
+      const lbl = document.getElementById('selectLabel');
+      document.querySelectorAll('#leftbar .tool-btn').forEach(b => b.classList.remove('active', 'multi'));
+      lbl.innerText = 'Select';
+      const map = { select: 'toolSelect', multiselect: 'toolSelect', top: 'toolTop', bottom: 'toolBot', via: 'toolVia' };
+      if (map[tool]) {
+        const el = document.getElementById(map[tool]); el.classList.add('active');
+        if (tool === 'multiselect') { el.classList.add('multi'); lbl.innerText = 'Multi-Sel'; }
+      }
+      if (tool !== 'select' && tool !== 'multiselect') clearSelection();
+      if ((tool === 'top' || tool === 'bottom') && layerFilter !== 'ALL') {
+        layerFilter = 'ALL';
+        const lyrSpan = document.querySelector('#leftbar button[onclick*="toggleLayers"] span');
+        if (lyrSpan) lyrSpan.innerText = 'Lyr: ALL';
+      }
+      updateHUD(0, 0); draw();
+    }
+
+    function placeNewPart(type) {
+      if (!type || !LIB[type]) return;
+      pushHistory();
+      const count = components.filter(c => c.type === type).length + 1;
+      const center = screenToGrid(canvas.width / 2, (canvas.height + 28) / 2);
+      const nc = { id: Date.now(), type, ref: LIB[type].prefix + count, x: center.x, y: center.y, rot: 0 };
+      components.push(nc); clearSelection(); selectedIds = [nc.id];
+      setTool('select');
+    }
+
+    function copySelected() {
+      const wList = selectedWireIndices.length ? selectedWireIndices : (selectedWireIdx !== null ? [selectedWireIdx] : []);
+      if (selectedIds.length > 0 || wList.length > 0) {
+        pushHistory();
+        const nextIds = [];
+        selectedIds.forEach((id, i) => {
+          const o = components.find(c => c.id === id); if (!o) return;
+          const count = components.filter(c => c.type === o.type).length + 1;
+          const cl = { id: Date.now() + i + 1, type: o.type, ref: LIB[o.type].prefix + count, x: o.x + GRID * 2, y: o.y + GRID * 2, rot: o.rot };
+          components.push(cl); nextIds.push(cl.id);
+        });
+        const nextWires = [];
+        wList.forEach(idx => {
+          const w = traces[idx]; if (!w) return;
+          traces.push({ layer: w.layer, x1: w.x1 + GRID * 2, y1: w.y1 + GRID * 2, x2: w.x2 + GRID * 2, y2: w.y2 + GRID * 2 });
+          nextWires.push(traces.length - 1);
+        });
+        selectedIds = nextIds; selectedWireIndices = nextWires; selectedWireIdx = nextWires.length === 1 ? nextWires[0] : null;
+      }
+      updateHUD(0, 0); draw();
+    }
+
+    function rotateSelected() {
+      if (!selectedIds.length) return;
+      pushHistory();
+      selectedIds.forEach(id => {
+        const c = components.find(x => x.id === id);
+        if (!c) return;
+        const oldPads = getCompPadCoords(c);
+        c.rot = (c.rot + 90) % 360;
+        const newPads = getCompPadCoords(c);
+        oldPads.forEach((op, i) => {
+          const np = newPads[i];
+          traces.forEach(tr => {
+            if (Math.hypot(tr.x1 - op.x, tr.y1 - op.y) < 3) { tr.x1 = np.x; tr.y1 = np.y; }
+            if (Math.hypot(tr.x2 - op.x, tr.y2 - op.y) < 3) { tr.x2 = np.x; tr.y2 = np.y; }
+          });
+        });
+      });
+      updateHUD(0, 0); draw();
+    }
+
+    function deleteSelected() {
+      const wList = selectedWireIndices.length ? selectedWireIndices : (selectedWireIdx !== null ? [selectedWireIdx] : []);
+      const vList = selectedViaIndices.length ? selectedViaIndices : (selectedViaIdx !== null ? [selectedViaIdx] : []);
+      if (selectedIds.length > 0 || wList.length > 0 || vList.length > 0) {
+        pushHistory();
+        if (selectedIds.length > 0) components = components.filter(c => !selectedIds.includes(c.id));
+        if (wList.length > 0) traces = traces.filter((_, idx) => !wList.includes(idx));
+        if (vList.length > 0) vias = vias.filter((_, idx) => !vList.includes(idx));
+        clearSelection();
+      }
+      updateHUD(0, 0); draw();
+    }
+
+    function toggleLayers(btn) {
+      const m = ['ALL', 'TOP', 'BOT'];
+      layerFilter = m[(m.indexOf(layerFilter) + 1) % m.length];
+      btn.querySelector('span').innerText = 'Lyr: ' + layerFilter; draw();
+    }
+
+    function saveProject() {
+      const name = prompt('Enter project file name:', projectName);
+      if (!name) return;
+      projectName = name.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+      projTitle.innerText = 'POCKETPCB - ' + projectName;
+      const payload = JSON.stringify({ projectName, components, traces, vias }, null, 2);
+      localStorage.setItem('pocketpcb_v3', payload);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+      a.download = projectName + '.json'; a.click();
+    }
+
+    function exportGerber() {
+      let gbr = ['%FSLAX25Y25*%', '%MOMM*%', `G04 POCKETPCB (${projectName}) Top Copper*`, '%ADD10C,0.4000*%', '%ADD11C,1.6000*%', 'D10*'];
+      traces.filter(t => t.layer === 'top').forEach(t => {
+        gbr.push(`X${Math.round((t.x1 / PX_PER_MM) * 100000)}Y${Math.round((-t.y1 / PX_PER_MM) * 100000)}D02*`);
+        gbr.push(`X${Math.round((t.x2 / PX_PER_MM) * 100000)}Y${Math.round((-t.y2 / PX_PER_MM) * 100000)}D01*`);
+      });
+      gbr.push('D11*');
+      vias.forEach(v => gbr.push(`X${Math.round((v.x / PX_PER_MM) * 100000)}Y${Math.round((-v.y / PX_PER_MM) * 100000)}D03*`));
+      gbr.push('M02*');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([gbr.join('\n')], { type: 'text/plain' }));
+      a.download = projectName + '_top_copper.gbr'; a.click();
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+      if (l2 === 0) return Math.hypot(px - x1, py - y1);
+      const t = Math.max(0, Math.min(1, ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2));
+      return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+    }
+    function screenToWorld(sx, sy) { return { x: (sx - offsetX) / scale, y: (sy - offsetY) / scale }; }
+    function screenToGrid(sx, sy) { const w = screenToWorld(sx, sy); return { x: Math.round(w.x / GRID) * GRID, y: Math.round(w.y / GRID) * GRID }; }
+
+    function getAllTerminals() {
+      const pts = [];
+      components.forEach(c => {
+        const tpl = LIB[c.type]; if (!tpl) return;
+        const rad = (c.rot * Math.PI) / 180, cos = Math.round(Math.cos(rad)), sin = Math.round(Math.sin(rad));
+        tpl.pads.forEach(p => pts.push({ x: c.x + (p.dx * cos - p.dy * sin), y: c.y + (p.dx * sin + p.dy * cos) }));
+      });
+      vias.forEach(v => pts.push({ x: v.x, y: v.y }));
+      return pts;
+    }
+
+    function snapToTerminalOrGrid(sx, sy) {
+      const w = screenToWorld(sx, sy);
+      let closest = null, minDist = 18;
+      getAllTerminals().forEach(pt => { const d = Math.hypot(w.x - pt.x, w.y - pt.y); if (d < minDist) { minDist = d; closest = pt; } });
+      if (closest) { snappedPadPt = closest; return { x: closest.x, y: closest.y }; }
+      snappedPadPt = null; return { x: Math.round(w.x / GRID) * GRID, y: Math.round(w.y / GRID) * GRID };
+    }
+
+    function computeBentRoute(x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1, ax = Math.abs(dx), ay = Math.abs(dy);
+      if (ax === 0 || ay === 0 || ax === ay) return [{ x: x1, y: y1 }, { x: x2, y: y2 }];
+      const diag = Math.min(ax, ay);
+      return [{ x: x1, y: y1 }, { x: x1 + Math.sign(dx) * diag, y: y1 + Math.sign(dy) * diag }, { x: x2, y: y2 }];
+    }
+
+    function updateHUD(gx, gy) {
+      hudCoords.innerText = `X:${(gx / PX_PER_MM).toFixed(2)}mm  Y:${(-gy / PX_PER_MM).toFixed(2)}mm | ${Math.round(scale * 100)}%`;
+      const totalMulti = selectedIds.length + selectedWireIndices.length + selectedViaIndices.length;
+      if (tool === 'multiselect' || totalMulti > 1) hudSel.innerText = `MULTI: ${selectedIds.length}P ${selectedWireIndices.length}W ${selectedViaIndices.length}V`;
+      else if (selectedWireIdx !== null && traces[selectedWireIdx]) hudSel.innerText = `SEL: ${traces[selectedWireIdx].layer.toUpperCase()} WIRE`;
+      else if (selectedViaIdx !== null) hudSel.innerText = 'SEL: VIA';
+      else if (selectedIds.length === 1) { const s = components.find(c => c.id === selectedIds[0]); hudSel.innerText = s ? `SEL: ${s.ref} (${s.rot}°)` : 'SEL: 1'; }
+      else hudSel.innerText = 'SEL: NONE';
+    }
+
+    function drawTrace(t, color, isSel) {
+      if (isSel) { ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 8.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(t.x1, t.y1); ctx.lineTo(t.x2, t.y2); ctx.stroke(); }
+      ctx.strokeStyle = color; ctx.lineWidth = 4.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(t.x1, t.y1); ctx.lineTo(t.x2, t.y2); ctx.stroke();
+      if (isSel) {
+        [{ x: t.x1, y: t.y1 }, { x: t.x2, y: t.y2 }].forEach(pt => {
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#1f6feb'; ctx.lineWidth = 2; ctx.stroke();
+        });
+      }
+    }
+    function draw() {
+      ctx.fillStyle = '#090c10'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.save(); ctx.translate(offsetX, offsetY); ctx.scale(scale, scale);
+
+      ctx.fillStyle = '#0d1512'; ctx.fillRect(-board.w / 2, -board.h / 2, board.w, board.h);
+      ctx.fillStyle = '#3fb950'; ctx.font = '10px monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`PCB: ${(board.w / PX_PER_MM).toFixed(1)}mm x ${(board.h / PX_PER_MM).toFixed(1)}mm (2-Layer FR4)`, -board.w / 2, -board.h / 2 - 6);
+      ctx.strokeStyle = '#3fb950'; ctx.lineWidth = 2; ctx.strokeRect(-board.w / 2, -board.h / 2, board.w, board.h);
+
+      ctx.fillStyle = '#1f2d27';
+      for (let x = -board.w / 2; x <= board.w / 2; x += GRID) {
+        for (let y = -board.h / 2; y <= board.h / 2; y += GRID) ctx.fillRect(x - 1, y - 1, 2, 2);
+      }
+
+      traces.forEach((t, idx) => {
+        const wSel = idx === selectedWireIdx || selectedWireIndices.includes(idx);
+        if (t.layer === 'bottom' && (layerFilter === 'ALL' || layerFilter === 'BOT')) drawTrace(t, '#2f81f7', wSel);
+        if (t.layer === 'top' && (layerFilter === 'ALL' || layerFilter === 'TOP')) drawTrace(t, '#f85149', wSel);
+      });
+
+      if (activeRoute && activeRoute.points.length > 1) {
+        const col = activeRoute.layer === 'top' ? '#ff7b72' : '#79c0ff';
+        for (let i = 0; i < activeRoute.points.length - 1; i++) drawTrace({ x1: activeRoute.points[i].x, y1: activeRoute.points[i].y, x2: activeRoute.points[i + 1].x, y2: activeRoute.points[i + 1].y }, col, false);
+      }
+
+      vias.forEach((v, idx) => {
+        if (idx === selectedViaIdx || selectedViaIndices.includes(idx)) { ctx.strokeStyle = tool === 'multiselect' ? '#bc8cff' : '#58a6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(v.x, v.y, 10, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.fillStyle = '#d29922'; ctx.beginPath(); ctx.arc(v.x, v.y, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#090c10'; ctx.beginPath(); ctx.arc(v.x, v.y, 2.5, 0, Math.PI * 2); ctx.fill();
+      });
+
+      components.forEach(c => {
+        const tpl = LIB[c.type]; if (!tpl) return;
+        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate((c.rot * Math.PI) / 180);
+        if (selectedIds.includes(c.id)) {
+          ctx.strokeStyle = tool === 'multiselect' ? '#bc8cff' : '#58a6ff';
+          ctx.setLineDash([4, 3]); ctx.lineWidth = 1.6; ctx.strokeRect(-tpl.w / 2 - 8, -tpl.h / 2 - 8, tpl.w + 16, tpl.h + 16); ctx.setLineDash([]);
+        }
+        if (tpl.isPower === 'vcc') {
+          ctx.strokeStyle = '#ff7b72'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -14); ctx.moveTo(-10, -14); ctx.lineTo(10, -14); ctx.stroke();
+          ctx.fillStyle = '#ff7b72'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillText(c.ref, 0, -18);
+        } else if (tpl.isPower === 'gnd') {
+          ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 12); ctx.moveTo(-12, 12); ctx.lineTo(12, 12); ctx.moveTo(-8, 16); ctx.lineTo(8, 16); ctx.moveTo(-4, 20); ctx.lineTo(4, 20); ctx.stroke();
+          ctx.fillStyle = '#58a6ff'; ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillText(c.ref, 0, 30);
+        } else {
+          ctx.strokeStyle = '#f0f6fc'; ctx.lineWidth = 1.5;
+          if (tpl.isRound) { ctx.beginPath(); ctx.arc(0, 0, tpl.w / 2, 0, Math.PI * 2); ctx.stroke(); } else ctx.strokeRect(-tpl.w / 2, -tpl.h / 2, tpl.w, tpl.h);
+          ctx.fillStyle = '#c9d1d9'; ctx.font = '10px monospace'; ctx.textAlign = 'center'; ctx.fillText(c.ref, 0, -tpl.h / 2 - 4);
+        }
+        tpl.pads.forEach(p => {
+          if (p.smd) { ctx.fillStyle = '#e3b341'; ctx.fillRect(p.dx - 5, p.dy - 7, 10, 14); }
+          else if (p.shape === 'square') {
+            ctx.fillStyle = tpl.isPower === 'vcc' ? '#ff7b72' : '#58a6ff'; ctx.fillRect(p.dx - 7, p.dy - 7, 14, 14);
+            ctx.fillStyle = '#090c10'; ctx.beginPath(); ctx.arc(p.dx, p.dy, 3, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillStyle = '#e3b341'; ctx.beginPath(); ctx.arc(p.dx, p.dy, 6.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#090c10'; ctx.beginPath(); ctx.arc(p.dx, p.dy, 2.8, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+        ctx.restore();
+      });
+
+      if (snappedPadPt && (tool === 'top' || tool === 'bottom' || wireDragHandle)) {
+        ctx.strokeStyle = '#3fb950'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(snappedPadPt.x, snappedPadPt.y, 11, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (boxSelect) {
+        ctx.fillStyle = 'rgba(188, 140, 255, 0.15)'; ctx.strokeStyle = '#bc8cff'; ctx.lineWidth = 1.2;
+        ctx.fillRect(Math.min(boxSelect.x1, boxSelect.x2), Math.min(boxSelect.y1, boxSelect.y2), Math.abs(boxSelect.x2 - boxSelect.x1), Math.abs(boxSelect.y2 - boxSelect.y1));
+        ctx.strokeRect(Math.min(boxSelect.x1, boxSelect.x2), Math.min(boxSelect.y1, boxSelect.y2), Math.abs(boxSelect.x2 - boxSelect.x1), Math.abs(boxSelect.y2 - boxSelect.y1));
+      }
+      if (cursorPt) {
+        ctx.strokeStyle = 'rgba(88, 166, 255, 0.55)'; ctx.lineWidth = 1; ctx.beginPath();
+        ctx.moveTo(cursorPt.x - 14, cursorPt.y); ctx.lineTo(cursorPt.x + 14, cursorPt.y); ctx.moveTo(cursorPt.x, cursorPt.y - 14); ctx.lineTo(cursorPt.x, cursorPt.y + 14); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 2) {
+        isPanning = false; isDraggingParts = false; wireDragHandle = null; activeRoute = null; boxSelect = null;
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        initialScale = scale; return;
+      }
+      const t = e.touches[0];
+      const world = screenToWorld(t.clientX, t.clientY);
+      const grid = snapToTerminalOrGrid(t.clientX, t.clientY);
+      cursorPt = grid; updateHUD(grid.x, grid.y);
+
+      if (tool === 'via') { pushHistory(); vias.push({ x: grid.x, y: grid.y }); if (typeof playSfx === 'function') playSfx('place'); draw(); return; }
+      if (tool === 'top' || tool === 'bottom') { activeRoute = { layer: tool, startX: grid.x, startY: grid.y, points: [{ x: grid.x, y: grid.y }] }; draw(); return; }
+
+      if (tool === 'select' || tool === 'multiselect') {
+        if (tool === 'select' && selectedWireIdx !== null && traces[selectedWireIdx]) {
+          const w = traces[selectedWireIdx];
+          if (Math.hypot(world.x - w.x1, world.y - w.y1) <= 18) { pushHistory(); wireDragHandle = 'p1'; return; }
+          if (Math.hypot(world.x - w.x2, world.y - w.y2) <= 18) { pushHistory(); wireDragHandle = 'p2'; return; }
+        }
+        let hitComp = null;
+        for (let i = components.length - 1; i >= 0; i--) {
+          const c = components[i], tpl = LIB[c.type]; if (!tpl) continue;
+          const rawW = tpl.w || 40, rawH = tpl.h || 24;
+          const hw = (c.rot % 180 === 0 ? rawW : rawH) / 2 + 16, hh = (c.rot % 180 === 0 ? rawH : rawW) / 2 + 16;
+          if (Math.abs(world.x - c.x) <= hw && Math.abs(world.y - c.y) <= hh) { hitComp = c; break; }
+        }
+        if (hitComp) {
+          if (tool === 'multiselect') selectedIds = selectedIds.includes(hitComp.id) ? selectedIds.filter(id => id !== hitComp.id) : [...selectedIds, hitComp.id];
+          else { selectedWireIdx = null; selectedViaIdx = null; selectedWireIndices = []; selectedViaIndices = []; if (!selectedIds.includes(hitComp.id)) selectedIds = [hitComp.id]; }
+          pushHistory(); isDraggingParts = true; dragLastGrid = screenToGrid(t.clientX, t.clientY); updateHUD(grid.x, grid.y); draw(); return;
+        }
+        const hitVia = vias.findIndex(v => Math.hypot(world.x - v.x, world.y - v.y) <= 16);
+        if (hitVia !== -1) {
+          if (tool === 'multiselect') { selectedViaIndices = selectedViaIndices.includes(hitVia) ? selectedViaIndices.filter(i => i !== hitVia) : [...selectedViaIndices, hitVia]; }
+          else { clearSelection(); selectedViaIdx = hitVia; }
+          pushHistory(); isDraggingParts = true; dragLastGrid = screenToGrid(t.clientX, t.clientY); updateHUD(grid.x, grid.y); draw(); return;
+        }
+        let hitWire = -1, minD = 16;
+        traces.forEach((tr, idx) => {
+          if ((layerFilter === 'TOP' && tr.layer !== 'top') || (layerFilter === 'BOT' && tr.layer !== 'bottom')) return;
+          const d = distToSegment(world.x, world.y, tr.x1, tr.y1, tr.x2, tr.y2);
+          if (d < minD) { minD = d; hitWire = idx; }
+        });
+        if (hitWire !== -1) {
+          if (tool === 'multiselect') { selectedWireIndices = selectedWireIndices.includes(hitWire) ? selectedWireIndices.filter(i => i !== hitWire) : [...selectedWireIndices, hitWire]; pushHistory(); isDraggingParts = true; dragLastGrid = screenToGrid(t.clientX, t.clientY); }
+          else { clearSelection(); selectedWireIdx = hitWire; pushHistory(); wireDragHandle = 'move'; dragLastGrid = grid; }
+          updateHUD(grid.x, grid.y); draw(); return;
+        }
+        if (tool === 'multiselect') { boxSelect = { x1: world.x, y1: world.y, x2: world.x, y2: world.y }; draw(); return; }
+        clearSelection(); updateHUD(grid.x, grid.y);
+      }
+      isPanning = true; lastTouch = { x: t.clientX, y: t.clientY }; draw();
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 2 && pinchDist) {
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        scale = Math.min(Math.max(0.25, initialScale * (d / pinchDist)), 4.5);
+        updateHUD(0, 0); draw(); return;
+      }
+      const t = e.touches[0];
+      const world = screenToWorld(t.clientX, t.clientY);
+      const grid = isDraggingParts ? screenToGrid(t.clientX, t.clientY) : snapToTerminalOrGrid(t.clientX, t.clientY);
+      cursorPt = grid; updateHUD(grid.x, grid.y);
+
+      if (activeRoute) {
+        activeRoute.points = computeBentRoute(activeRoute.startX, activeRoute.startY, grid.x, grid.y);
+        draw(); return;
+      }
+      if (wireDragHandle && selectedWireIdx !== null && traces[selectedWireIdx]) {
+        const w = traces[selectedWireIdx];
+        if (wireDragHandle === 'p1') { w.x1 = grid.x; w.y1 = grid.y; }
+        else if (wireDragHandle === 'p2') { w.x2 = grid.x; w.y2 = grid.y; }
+        else if (wireDragHandle === 'move') {
+          const dx = grid.x - dragLastGrid.x, dy = grid.y - dragLastGrid.y;
+          w.x1 += dx; w.y1 += dy; w.x2 += dx; w.y2 += dy; dragLastGrid = grid;
+        }
+        draw(); return;
+      }
+      if (isDraggingParts) {
+        const dx = grid.x - dragLastGrid.x, dy = grid.y - dragLastGrid.y;
+        if (dx !== 0 || dy !== 0) {
+          const movedW = new Set(selectedWireIndices);
+          selectedWireIndices.forEach(idx => { if (traces[idx]) { traces[idx].x1 += dx; traces[idx].y1 += dy; traces[idx].x2 += dx; traces[idx].y2 += dy; } });
+          selectedViaIndices.forEach(idx => { if (vias[idx]) { vias[idx].x += dx; vias[idx].y += dy; } });
+          if (selectedViaIdx !== null && vias[selectedViaIdx]) { vias[selectedViaIdx].x += dx; vias[selectedViaIdx].y += dy; }
+          const attached = [];
+          selectedIds.forEach(id => {
+            const c = components.find(x => x.id === id); if (!c) return;
+            getCompPadCoords(c).forEach(pt => {
+              traces.forEach((tr, tIdx) => {
+                if (movedW.has(tIdx)) return;
+                if (Math.hypot(tr.x1 - pt.x, tr.y1 - pt.y) < 3) attached.push({ tr, end: 1 });
+                if (Math.hypot(tr.x2 - pt.x, tr.y2 - pt.y) < 3) attached.push({ tr, end: 2 });
+              });
+            });
+            c.x += dx; c.y += dy;
+          });
+          attached.forEach(it => { if (it.end === 1) { it.tr.x1 += dx; it.tr.y1 += dy; } else { it.tr.x2 += dx; it.tr.y2 += dy; } });
+          dragLastGrid = grid;
+        }
+        draw(); return;
+      }
+      if (boxSelect) { boxSelect.x2 = world.x; boxSelect.y2 = world.y; draw(); return; }
+      if (isPanning) { offsetX += t.clientX - lastTouch.x; offsetY += t.clientY - lastTouch.y; lastTouch = { x: t.clientX, y: t.clientY }; draw(); }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', () => {
+      if (activeRoute) {
+        if (activeRoute.points && activeRoute.points.length > 1) {
+          pushHistory();
+          for (let i = 0; i < activeRoute.points.length - 1; i++) {
+            const p1 = activeRoute.points[i], p2 = activeRoute.points[i + 1];
+            if (p1.x !== p2.x || p1.y !== p2.y) traces.push({ layer: activeRoute.layer, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y });
+          }
+          if (typeof playSfx === 'function') playSfx('place');
+        }
+        activeRoute = null;
+      }
+      if (boxSelect) {
+        const minX = Math.min(boxSelect.x1, boxSelect.x2), maxX = Math.max(boxSelect.x1, boxSelect.x2);
+        const minY = Math.min(boxSelect.y1, boxSelect.y2), maxY = Math.max(boxSelect.y1, boxSelect.y2);
+        if (maxX - minX > 8 || maxY - minY > 8) {
+          selectedIds = components.filter(c => c.x >= minX && c.x <= maxX && c.y >= minY && c.y <= maxY).map(c => c.id);
+          selectedWireIndices = [];
+          traces.forEach((tr, idx) => {
+            if ((layerFilter === 'TOP' && tr.layer !== 'top') || (layerFilter === 'BOT' && tr.layer !== 'bottom')) return;
+            const mx = (tr.x1 + tr.x2) / 2, my = (tr.y1 + tr.y2) / 2;
+            if ((tr.x1 >= minX && tr.x1 <= maxX && tr.y1 >= minY && tr.y1 <= maxY) || (tr.x2 >= minX && tr.x2 <= maxX && tr.y2 >= minY && tr.y2 <= maxY) || (mx >= minX && mx <= maxX && my >= minY && my <= maxY)) selectedWireIndices.push(idx);
+          });
+          selectedViaIndices = [];
+          vias.forEach((v, idx) => { if (v.x >= minX && v.x <= maxX && v.y >= minY && v.y <= maxY) selectedViaIndices.push(idx); });
+        }
+        boxSelect = null; updateHUD(0, 0);
+      }
+      isPanning = false; isDraggingParts = false; wireDragHandle = null; pinchDist = null; draw();
+    });
+
+    function getSavedProjects() {
+      try { return JSON.parse(localStorage.getItem('pocketpcb_projects') || '{}'); } catch (e) { return {}; }
+    }
+
+    function openAboutModal(tab = 'guide') {
+      const m = document.getElementById('fileModal');
+      document.getElementById('fmTitle').innerText = 'POCKETPCB GUIDE & INFO';
+
+      const tabsHtml = `
+        <div style="display:flex;gap:6px;margin-bottom:10px;">
+          <button class="cat-tab ${tab === 'guide' ? 'active' : ''}" style="flex:1;padding:6px;" onclick="openAboutModal('guide')">USER GUIDE &amp; FEATURES</button>
+          <button class="cat-tab ${tab === 'about' ? 'active' : ''}" style="flex:1;padding:6px;" onclick="openAboutModal('about')">CREATOR &amp; LICENSE</button>
+        </div>`;
+
+      if (tab === 'guide') {
+        document.getElementById('fmBody').innerHTML = tabsHtml + `
+          <div style="text-align:left;line-height:1.45;font-size:10.5px;color:#c9d1d9;">
+            <div style="background:#0d1117;border:1px solid #30363d;border-radius:7px;padding:10px;margin-bottom:8px;">
+              <div style="font-size:9.5px;color:#3fb950;font-family:monospace;font-weight:700;letter-spacing:1px;margin-bottom:4px;">ABOUT THIS APPLICATION</div>
+              <div><b>PocketPCB</b> is an offline mobile Electronic Design Automation (EDA) studio built for Android. It lets you place standard through-hole &amp; SMD footprints, route 2-layer copper traces, inspect Gerber files, and export DIY etching masks or factory-ready manufacturing files without a PC.</div>
+            </div>
+
+            <div style="background:#0d1117;border:1px solid #30363d;border-radius:7px;padding:10px;margin-bottom:8px;">
+              <div style="font-size:9.5px;color:#58a6ff;font-family:monospace;font-weight:700;letter-spacing:1px;margin-bottom:6px;">KEY FEATURES &amp; WORKFLOW</div>
+              <div style="margin-bottom:5px;"><b style="color:#e6edf3;">1. Component Library (+ Add Part):</b> Browse categorized footprints (Power, Passives, Discrete, ICs, I/O) with live pad previews.</div>
+              <div style="margin-bottom:5px;"><b style="color:#e6edf3;">2. 2-Layer Routing (Top Cu / Bot Cu / Via):</b> Drag from any pad to route 45°/90° snapped traces in Red (Top) or Blue (Bottom), and drop Vias to bridge layers.</div>
+              <div style="margin-bottom:5px;"><b style="color:#e6edf3;">3. Smart Rubber-Band Editing:</b> Drag or Rotate parts and connected wires move automatically. Tap <b>Select</b> twice for <b>Multi-Sel</b> box selection, or drag white wire endpoint handles to reroute.</div>
+              <div style="margin-bottom:5px;"><b style="color:#e6edf3;">4. Board &amp; Navigation:</b> Pinch with two fingers to zoom, drag empty space to pan, and toggle board dimensions (<b>70×40</b> to <b>150×90 mm</b>), grid pitch (<b>2.54 / 1.27 mm</b>), or active layer visibility.</div>
+              <div><b style="color:#e6edf3;">5. Export &amp; Gerber Inspector:</b> Save projects to <code>Internal Storage/PocketPCB/&lt;Name&gt;/</code> as high-res PNG photos, 1:1 B&amp;W DIY Etch Masks, or a complete 6-file RS-274X Gerber + Excellon Drill package—and inspect any layer in <b>Gbr View</b>.</div>
+            </div>
+          </div>`;
+      } else {
+        document.getElementById('fmBody').innerHTML = tabsHtml + `
+          <div style="text-align:left;line-height:1.45;">
+            <div style="background:#0d1117;border:1px solid #30363d;border-radius:7px;padding:10px;margin-bottom:8px;">
+              <div style="font-size:9px;color:#58a6ff;font-family:monospace;font-weight:700;letter-spacing:1px;margin-bottom:3px;">CREATOR</div>
+              <div style="font-size:13px;font-weight:700;color:#e6edf3;">Soumen Roy</div>
+              <div style="font-size:10px;color:#e3b341;font-family:monospace;margin-bottom:5px;">Electronics &amp; Communication Engineering (ECE) Student</div>
+              <div style="font-size:10.5px;color:#c9d1d9;margin-bottom:6px;">Created to help students, makers, and electronics enthusiasts design and prototype PCBs directly on Android devices.</div>
+              <div style="font-size:10px;font-family:monospace;color:#58a6ff;border-top:1px solid #21262d;padding-top:5px;">Ph: +91 7439608300 &nbsp;•&nbsp; Email: soumenr732@gmail.com</div>
+            </div>
+
+            <div style="background:#0d1117;border:1px solid #30363d;border-radius:7px;padding:10px;margin-bottom:8px;">
+              <div style="font-size:9px;color:#f85149;font-family:monospace;font-weight:700;letter-spacing:1px;margin-bottom:3px;">DISCLAIMER</div>
+              <div style="font-size:10px;color:#8b949e;">PocketPCB is an independent personal project created solely by Soumen Roy. It does not belong to, nor is it affiliated with or endorsed by, any university, organization, company, or external body. Always verify Gerber and drill files before PCB manufacturing.</div>
+            </div>
+
+            <div style="background:#0d1117;border:1px solid #30363d;border-radius:7px;padding:10px;">
+              <div style="font-size:9px;color:#3fb950;font-family:monospace;font-weight:700;letter-spacing:1px;margin-bottom:3px;">LICENSE (MIT)</div>
+              <div style="font-size:9.5px;color:#8b949e;font-family:monospace;">Copyright (c) 2026 Soumen Roy. Released under the MIT License. Free to use and share for educational and personal hardware projects.</div>
+            </div>
+          </div>`;
+      }
+      m.style.display = 'flex';
+    }
+
+    function openFileModal() {
+      const m = document.getElementById('fileModal');
+      document.getElementById('fmTitle').innerText = 'SAVE & OPEN PROJECTS';
+      const body = document.getElementById('fmBody');
+      const projs = getSavedProjects();
+      const keys = Object.keys(projs);
+
+      let html = `<div style="display:flex;gap:6px;margin-bottom:12px;">
+        <button class="tool-btn add-btn" style="flex:1;padding:8px;" onclick="saveNamedProject()">+ SAVE CURRENT BOARD</button>
+        <button class="tool-btn" style="flex:1;padding:8px;" onclick="document.getElementById('jsonLoader').click()">IMPORT .JSON FILE</button>
+      </div><div class="sec-label" style="text-align:left;margin-bottom:6px;">SAVED BOARDS (${keys.length})</div>`;
+
+      if (keys.length === 0) html += `<div style="color:#8b949e;font-size:11px;padding:8px 0;">No saved boards yet. Tap "+ SAVE CURRENT BOARD" above.</div>`;
+      keys.forEach(k => {
+        const item = projs[k];
+        html += `<div class="file-row"><span>${k} (${(item.components||[]).length} parts)</span><div>
+          <button class="mini-btn" onclick="openSavedProject('${k}')">OPEN</button>
+          <button class="mini-btn del" onclick="deleteSavedProject('${k}')">DEL</button>
+        </div></div>`;
+      });
+      body.innerHTML = html;
+      m.style.display = 'flex';
+    }
+
+    function saveNamedProject() {
+      const name = prompt('Enter project name:', projectName);
+      if (!name) return;
+      projectName = name.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+      projTitle.innerText = 'POCKETPCB - ' + projectName;
+      const data = { projectName, board, components, traces, vias };
+      const projs = getSavedProjects();
+      projs[projectName] = data;
+      localStorage.setItem('pocketpcb_projects', JSON.stringify(projs));
+      localStorage.setItem('pocketpcb_v3', JSON.stringify(data));
+      openFileModal();
+    }
+    function openSavedProject(k) {
+      const projs = getSavedProjects();
+      if (!projs[k]) return;
+      pushHistory();
+      const d = projs[k];
+      projectName = d.projectName || k;
+      projTitle.innerText = 'POCKETPCB - ' + projectName;
+      if (d.board) board = { ...d.board };
+      components = d.components || []; traces = d.traces || []; vias = d.vias || [];
+      clearSelection(); updateHUD(0, 0); draw();
+      document.getElementById('fileModal').style.display = 'none';
+    }
+
+    function applyLoadedProjectData(d, fallbackName) {
+      if (!d || typeof d !== 'object') { alert('Invalid project data'); return; }
+      pushHistory();
+      const cleanName = String(d.projectName || fallbackName || 'imported_pcb').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+      projectName = cleanName || 'imported_pcb';
+      projTitle.innerText = 'POCKETPCB - ' + projectName;
+      if (d.board && d.board.w && d.board.h) board = { w: Number(d.board.w), h: Number(d.board.h) };
+      components = Array.isArray(d.components) ? d.components : [];
+      traces = Array.isArray(d.traces) ? d.traces : [];
+      vias = Array.isArray(d.vias) ? d.vias : [];
+      const projs = getSavedProjects();
+      projs[projectName] = { projectName, board, components, traces, vias };
+      localStorage.setItem('pocketpcb_projects', JSON.stringify(projs));
+      localStorage.setItem('pocketpcb_v3', JSON.stringify(projs[projectName]));
+      clearSelection();
+      updateHUD(0, 0);
+      draw();
+      if (typeof playSfx === 'function') playSfx('chime');
+      document.getElementById('fileModal').style.display = 'none';
+    }
+
+    function runDiskImport(idx, fallbackName) {
+      try {
+        if (!window.AndroidSaver || !window.AndroidSaver.readDiskProjectByIndex) {
+          alert('Storage reader not available');
+          return;
+        }
+        const raw = window.AndroidSaver.readDiskProjectByIndex(Number(idx));
+        if (!raw || !raw.trim()) {
+          alert('Selected JSON file is empty');
+          return;
+        }
+        applyLoadedProjectData(JSON.parse(raw), fallbackName);
+      } catch (err) {
+        alert('Import error: ' + err.message);
+      }
+    }
+
+    loadFromFile = function(ev) {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = function() {
+        try {
+          const base = f.name.endsWith('.json') ? f.name.slice(0, -5) : f.name;
+          applyLoadedProjectData(JSON.parse(r.result), base);
+        } catch (err) {
+          alert('Invalid JSON file: ' + err.message);
+        }
+        ev.target.value = '';
+      };
+      r.readAsText(f);
+    };
+
+    openFileModal = function() {
+      const m = document.getElementById('fileModal');
+      document.getElementById('fmTitle').innerText = 'PROJECTS & IMPORT';
+      const body = document.getElementById('fmBody');
+      const projs = getSavedProjects();
+      const keys = Object.keys(projs);
+
+      let htmlOut = '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
+        '<button class="tool-btn" style="flex:1;padding:8px;border-color:#58a6ff;color:#58a6ff;" onclick="createNewProject()">+ NEW BLANK BOARD</button>' +
+        '<button class="tool-btn" style="flex:1;padding:8px;border-color:#3fb950;color:#3fb950;" onclick="document.getElementById(\'jsonLoader\').click()">IMPORT .JSON FILE</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
+        '<input id="projNameInput" value="' + projectName + '" placeholder="Project name" style="flex:1;background:#0d1117;color:#fff;border:1px solid #30363d;border-radius:5px;padding:6px 8px;font-size:11px;font-family:monospace;" />' +
+        '<button class="tool-btn add-btn" style="width:auto;padding:6px 14px;" onclick="saveNamedProject()">SAVE</button>' +
+        '</div>' +
+        '<div class="sec-label" style="text-align:left;margin-bottom:6px;">APP SAVED BOARDS (' + keys.length + ')</div>';
+
+      if (keys.length === 0) {
+        htmlOut += '<div style="color:#8b949e;font-size:11px;padding:4px 0 8px;">No saved boards in app cache yet.</div>';
+      }
+      keys.forEach(function(k) {
+        const item = projs[k];
+        htmlOut += '<div class="file-row"><span>' + k + ' (' + ((item.components || []).length) + ' parts)</span><div>' +
+          '<button class="mini-btn" onclick="openSavedProject(\'' + k + '\')">OPEN</button>' +
+          '<button class="mini-btn del" onclick="deleteSavedProject(\'' + k + '\')">DEL</button>' +
+          '</div></div>';
+      });
+
+      let diskItems = [];
+      if (window.AndroidSaver && window.AndroidSaver.listDiskProjects) {
+        try { diskItems = JSON.parse(window.AndroidSaver.listDiskProjects() || '[]'); } catch (e) {}
+      }
+      htmlOut += '<div class="sec-label" style="text-align:left;margin:10px 0 6px;">INTERNAL STORAGE / POCKETPCB (' + diskItems.length + ')</div>';
+      if (diskItems.length === 0) {
+        htmlOut += '<div style="color:#8b949e;font-size:10.5px;padding:4px 0;">No .json projects found in Internal Storage/PocketPCB/ yet.</div>';
+      } else {
+        diskItems.forEach(function(d) {
+          const baseName = d.file.endsWith('.json') ? d.file.slice(0, -5) : d.file;
+          htmlOut += '<div class="file-row"><span>📁 ' + d.folder + '/' + d.file + '</span><div>' +
+            '<button class="mini-btn" style="background:#238636;" onclick="runDiskImport(' + d.idx + ', \'' + baseName + '\')">IMPORT</button>' +
+            '</div></div>';
+        });
+      }
+
+      body.innerHTML = htmlOut;
+      m.style.display = 'flex';
+    };
+
+    function deleteSavedProject(k) {
+      const projs = getSavedProjects(); delete projs[k];
+      localStorage.setItem('pocketpcb_projects', JSON.stringify(projs));
+      openFileModal();
+    }
+
+    function loadFromFile(ev) {
+      const f = ev.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const d = JSON.parse(r.result);
+          pushHistory();
+          projectName = d.projectName || f.name.replace('.json', '');
+          projTitle.innerText = 'POCKETPCB - ' + projectName;
+          if (d.board) board = { ...d.board };
+          components = d.components || []; traces = d.traces || []; vias = d.vias || [];
+          clearSelection(); updateHUD(0, 0); draw();
+          document.getElementById('fileModal').style.display = 'none';
+        } catch (e) { alert('Invalid JSON project file'); }
+      };
+      r.readAsText(f);
+    }
+
+    function openExportModal() {
+      const m = document.getElementById('fileModal');
+      document.getElementById('fmTitle').innerText = 'EXPORT PCB FILES';
+      document.getElementById('fmBody').innerHTML = `
+        <div class="exp-grid">
+          <button class="tool-btn add-btn" style="padding:10px;" onclick="exportImage('photo')"><span>PCB PICTURE (.PNG)</span></button>
+          <button class="tool-btn" style="padding:10px;border-color:#58a6ff;" onclick="exportImage('mask_top')"><span>TOP ETCH MASK (.PNG)</span></button>
+          <button class="tool-btn" style="padding:10px;border-color:#58a6ff;" onclick="exportImage('mask_bot')"><span>BOT ETCH MASK (.PNG)</span></button>
+          <button class="tool-btn" style="padding:10px;" onclick="openExportModal()"><span>COMPLETE GERBER SET</span></button>
+          <button class="tool-btn" style="padding:10px;grid-column:span 2;" onclick="downloadJsonBackup()"><span>BACKUP PROJECT (.JSON)</span></button>
+        </div>`;
+      m.style.display = 'flex';
+    }
+
+    function downloadJsonBackup() {
+      const payload = JSON.stringify({ projectName, board, components, traces, vias }, null, 2);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+      a.download = projectName + '.json'; a.click();
+    }
+
+    function exportImage(mode) {
+      const scaleOut = 2, pad = 30;
+      const off = document.createElement('canvas');
+      off.width = (board.w + pad * 2) * scaleOut;
+      off.height = (board.h + pad * 2) * scaleOut;
+      const c2 = off.getContext('2d');
+      c2.scale(scaleOut, scaleOut);
+      c2.translate(off.width / (2 * scaleOut), off.height / (2 * scaleOut));
+
+      const isMask = mode.startsWith('mask');
+      c2.fillStyle = isMask ? '#ffffff' : '#0d1512';
+      c2.fillRect(-board.w / 2 - pad, -board.h / 2 - pad, board.w + pad * 2, board.h + pad * 2);
+      c2.strokeStyle = isMask ? '#000000' : '#3fb950';
+      c2.lineWidth = 2; c2.strokeRect(-board.w / 2, -board.h / 2, board.w, board.h);
+
+      traces.forEach(t => {
+        if (mode === 'mask_top' && t.layer !== 'top') return;
+        if (mode === 'mask_bot' && t.layer !== 'bottom') return;
+        c2.strokeStyle = isMask ? '#000000' : (t.layer === 'top' ? '#f85149' : '#2f81f7');
+        c2.lineWidth = isMask ? 5.5 : 4.2; c2.lineCap = 'round';
+        c2.beginPath(); c2.moveTo(t.x1, t.y1); c2.lineTo(t.x2, t.y2); c2.stroke();
+      });
+
+      vias.forEach(v => {
+        c2.fillStyle = isMask ? '#000000' : '#d29922';
+        c2.beginPath(); c2.arc(v.x, v.y, 6.5, 0, Math.PI * 2); c2.fill();
+        c2.fillStyle = isMask ? '#ffffff' : '#0d1512';
+        c2.beginPath(); c2.arc(v.x, v.y, 2.2, 0, Math.PI * 2); c2.fill();
+      });
+
+      components.forEach(c => {
+        const tpl = LIB[c.type]; if (!tpl) return;
+        c2.save(); c2.translate(c.x, c.y); c2.rotate((c.rot * Math.PI) / 180);
+        if (!isMask && !tpl.isPower) {
+          c2.strokeStyle = '#f0f6fc'; c2.lineWidth = 1.5;
+          if (tpl.isRound) { c2.beginPath(); c2.arc(0, 0, tpl.w / 2, 0, Math.PI * 2); c2.stroke(); }
+          else c2.strokeRect(-tpl.w / 2, -tpl.h / 2, tpl.w, tpl.h);
+          c2.fillStyle = '#c9d1d9'; c2.font = '10px monospace'; c2.textAlign = 'center'; c2.fillText(c.ref, 0, -tpl.h / 2 - 4);
+        }
+        tpl.pads.forEach(p => {
+          c2.fillStyle = isMask ? '#000000' : '#e3b341';
+          if (p.smd || p.shape === 'square') c2.fillRect(p.dx - 6, p.dy - 7, 12, 14);
+          else { c2.beginPath(); c2.arc(p.dx, p.dy, 7, 0, Math.PI * 2); c2.fill(); }
+          if (!p.smd) {
+            c2.fillStyle = isMask ? '#ffffff' : '#0d1512';
+            c2.beginPath(); c2.arc(p.dx, p.dy, 2.5, 0, Math.PI * 2); c2.fill();
+          }
+        });
+        c2.restore();
+      });
+
+      const a = document.createElement('a');
+      a.href = off.toDataURL('image/png');
+      a.download = `${projectName}_${mode}.png`;
+      a.click();
+    }
+    // Replace prompt() with inline input inside Projects Modal
+    function openFileModal() {
+      const m = document.getElementById('fileModal');
+      document.getElementById('fmTitle').innerText = 'SAVE & OPEN PROJECTS';
+      const body = document.getElementById('fmBody');
+      const projs = getSavedProjects();
+      const keys = Object.keys(projs);
+
+      let html = `<div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input id="projNameInput" value="${projectName}" placeholder="Project name" style="flex:1;background:#0d1117;color:#fff;border:1px solid #30363d;border-radius:5px;padding:6px 8px;font-size:11px;font-family:monospace;" />
+        <button class="tool-btn add-btn" style="width:auto;padding:6px 12px;" onclick="saveNamedProject()">SAVE</button>
+      </div>
+      <button class="tool-btn" style="padding:7px;margin-bottom:10px;" onclick="document.getElementById('jsonLoader').click()">IMPORT .JSON FILE FROM PHONE</button>
+      <div class="sec-label" style="text-align:left;margin-bottom:6px;">SAVED BOARDS (${keys.length})</div>`;
+
+      if (keys.length === 0) html += `<div style="color:#8b949e;font-size:11px;padding:6px 0;">No saved boards yet.</div>`;
+      keys.forEach(k => {
+        const item = projs[k];
+        html += `<div class="file-row"><span>${k} (${(item.components||[]).length} parts)</span><div>
+          <button class="mini-btn" onclick="openSavedProject('${k}')">OPEN</button>
+          <button class="mini-btn del" onclick="deleteSavedProject('${k}')">DEL</button>
+        </div></div>`;
+      });
+      body.innerHTML = html;
+      m.style.display = 'flex';
+    }
+
+    function saveNamedProject() {
+      const inp = document.getElementById('projNameInput');
+      const raw = inp ? inp.value : projectName;
+      if (!raw.trim()) return;
+      projectName = raw.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+      projTitle.innerText = 'POCKETPCB - ' + projectName;
+      const data = { projectName, board, components, traces, vias };
+      const projs = getSavedProjects();
+      projs[projectName] = data;
+      localStorage.setItem('pocketpcb_projects', JSON.stringify(projs));
+      localStorage.setItem('pocketpcb_v3', JSON.stringify(data));
+      openFileModal();
+    }
+
+    // Android WebView-compatible file download / share helper
+    async function saveBlobAndroid(blob, filename) {
+      try {
+        const file = new File([blob], filename, { type: blob.type });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          return;
+        }
+      } catch (e) {}
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    function downloadJsonBackup() {
+      const payload = JSON.stringify({ projectName, board, components, traces, vias }, null, 2);
+      saveBlobAndroid(new Blob([payload], { type: 'application/json' }), projectName + '.json');
+    }
+
+    function exportGerber() {
+      let gbr = ['%FSLAX25Y25*%', '%MOMM*%', `G04 POCKETPCB (${projectName}) Top Copper*`, '%ADD10C,0.4000*%', '%ADD11C,1.6000*%', 'D10*'];
+      traces.filter(t => t.layer === 'top').forEach(t => {
+        gbr.push(`X${Math.round((t.x1 / PX_PER_MM) * 100000)}Y${Math.round((-t.y1 / PX_PER_MM) * 100000)}D02*`);
+        gbr.push(`X${Math.round((t.x2 / PX_PER_MM) * 100000)}Y${Math.round((-t.y2 / PX_PER_MM) * 100000)}D01*`);
+      });
+      gbr.push('D11*');
+      vias.forEach(v => gbr.push(`X${Math.round((v.x / PX_PER_MM) * 100000)}Y${Math.round((-v.y / PX_PER_MM) * 100000)}D03*`));
+      gbr.push('M02*');
+      saveBlobAndroid(new Blob([gbr.join('\n')], { type: 'text/plain' }), projectName + '_top_copper.gbr');
+    }
+
+    const _origExportImage = exportImage;
+    exportImage = function(mode) {
+      const scaleOut = 2, pad = 30;
+      const off = document.createElement('canvas');
+      off.width = (board.w + pad * 2) * scaleOut; off.height = (board.h + pad * 2) * scaleOut;
+      const c2 = off.getContext('2d'); c2.scale(scaleOut, scaleOut);
+      c2.translate(off.width / (2 * scaleOut), off.height / (2 * scaleOut));
+      const isMask = mode.startsWith('mask');
+      c2.fillStyle = isMask ? '#ffffff' : '#0d1512';
+      c2.fillRect(-board.w / 2 - pad, -board.h / 2 - pad, board.w + pad * 2, board.h + pad * 2);
+      c2.strokeStyle = isMask ? '#000000' : '#3fb950'; c2.lineWidth = 2; c2.strokeRect(-board.w / 2, -board.h / 2, board.w, board.h);
+      traces.forEach(t => {
+        if (mode === 'mask_top' && t.layer !== 'top') return;
+        if (mode === 'mask_bot' && t.layer !== 'bottom') return;
+        c2.strokeStyle = isMask ? '#000000' : (t.layer === 'top' ? '#f85149' : '#2f81f7');
+        c2.lineWidth = isMask ? 5.5 : 4.2; c2.lineCap = 'round';
+        c2.beginPath(); c2.moveTo(t.x1, t.y1); c2.lineTo(t.x2, t.y2); c2.stroke();
+      });
+      vias.forEach(v => {
+        c2.fillStyle = isMask ? '#000000' : '#d29922'; c2.beginPath(); c2.arc(v.x, v.y, 6.5, 0, Math.PI * 2); c2.fill();
+        c2.fillStyle = isMask ? '#ffffff' : '#0d1512'; c2.beginPath(); c2.arc(v.x, v.y, 2.2, 0, Math.PI * 2); c2.fill();
+      });
+      components.forEach(c => {
+        const tpl = LIB[c.type]; if (!tpl) return;
+        c2.save(); c2.translate(c.x, c.y); c2.rotate((c.rot * Math.PI) / 180);
+        if (!isMask && !tpl.isPower) {
+          c2.strokeStyle = '#f0f6fc'; c2.lineWidth = 1.5;
+          if (tpl.isRound) { c2.beginPath(); c2.arc(0, 0, tpl.w / 2, 0, Math.PI * 2); c2.stroke(); }
+          else c2.strokeRect(-tpl.w / 2, -tpl.h / 2, tpl.w, tpl.h);
+          c2.fillStyle = '#c9d1d9'; c2.font = '10px monospace'; c2.textAlign = 'center'; c2.fillText(c.ref, 0, -tpl.h / 2 - 4);
+        }
+        tpl.pads.forEach(p => {
+          c2.fillStyle = isMask ? '#000000' : '#e3b341';
+          if (p.smd || p.shape === 'square') c2.fillRect(p.dx - 6, p.dy - 7, 12, 14);
+          else { c2.beginPath(); c2.arc(p.dx, p.dy, 7, 0, Math.PI * 2); c2.fill(); }
+          if (!p.smd) { c2.fillStyle = isMask ? '#ffffff' : '#0d1512'; c2.beginPath(); c2.arc(p.dx, p.dy, 2.5, 0, Math.PI * 2); c2.fill(); }
+        });
+        c2.restore();
+      });
+      off.toBlob(blob => saveBlobAndroid(blob, `${projectName}_${mode}.png`), 'image/png');
+    };
+    // Create New Blank Project
+    function createNewProject() {
+      pushHistory();
+      projectName = 'board_' + (Object.keys(getSavedProjects()).length + 1);
+      projTitle.innerText = 'POCKETPCB - ' + projectName;
+      components = [];
+      traces = [];
+      vias = [];
+      clearSelection();
+      updateHUD(0, 0);
+      draw();
+      document.getElementById('fileModal').style.display = 'none';
+    }
+
+
+
+    // Native Cordova File Writer -> Saves directly to /sdcard/Download/
+    saveBlobAndroid = function(blob, filename) {
+      if (window.cordova && window.resolveLocalFileSystemURL) {
+        window.resolveLocalFileSystemURL('file:///storage/emulated/0/Download/', function(dirEntry) {
+          dirEntry.getFile(filename, { create: true, exclusive: false }, function(fileEntry) {
+            fileEntry.createWriter(function(writer) {
+              writer.onwriteend = function() {
+                alert('Saved to Downloads/' + filename);
+              };
+              writer.onerror = function(e) {
+                alert('Write error: ' + JSON.stringify(e));
+              };
+              writer.write(blob);
+            });
+          }, function(err) { alert('File error: ' + err.code); });
+        }, function(err) { alert('Storage permission needed. Check App Permissions.'); });
+        return;
+      }
+      // Fallback for desktop/browser testing
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    // Reliable Android Scoped-Storage Export (App Cache + Native Android Share/Save Sheet)
+    saveBlobAndroid = function(blob, filename) {
+      const reader = new FileReader();
+      reader.onloadend = function() {
+        const dataUrl = reader.result;
+
+        // Show visual preview inside modal for PNGs
+        if (filename.endsWith('.png')) {
+          const body = document.getElementById('fmBody');
+          const oldPrev = document.getElementById('expPreviewBox');
+          if (oldPrev) oldPrev.remove();
+          const box = document.createElement('div');
+          box.id = 'expPreviewBox';
+          box.style.cssText = 'margin-top:10px;text-align:center;background:#090c10;padding:8px;border-radius:6px;border:1px solid #30363d;';
+          box.innerHTML = `<div style="font-size:10px;color:#3fb950;margin-bottom:6px;font-family:monospace;">GENERATED: ${filename}</div>
+            <img src="${dataUrl}" style="max-width:100%;max-height:150px;border:1px solid #30363d;border-radius:4px;" />`;
+          body.appendChild(box);
+        }
+
+        // 1. Try Cordova SocialSharing plugin (opens native Android Save/Share sheet with real file)
+        if (window.plugins && window.plugins.socialsharing) {
+          window.plugins.socialsharing.shareWithOptions({
+            message: filename,
+            subject: filename,
+            files: [dataUrl]
+          }, function() {}, function(err) {
+            alert('Share sheet error: ' + err);
+          });
+          return;
+        }
+
+        // 2. Fallback: write to permitted app external cache directory
+        if (window.cordova && window.resolveLocalFileSystemURL && cordova.file) {
+          const dir = cordova.file.externalCacheDirectory || cordova.file.cacheDirectory;
+          window.resolveLocalFileSystemURL(dir, function(dirEntry) {
+            dirEntry.getFile(filename, { create: true, exclusive: false }, function(fileEntry) {
+              fileEntry.createWriter(function(writer) {
+                writer.onwriteend = function() { alert('Exported: ' + fileEntry.nativeURL); };
+                writer.write(blob);
+              });
+            });
+          });
+        }
+      };
+      reader.readAsDataURL(blob);
+    };
+    // Route each file type to Internal Storage/PocketPCB/<SubFolder>/
+    saveBlobAndroid = function(blob, filename) {
+      let subFolder = 'Projects';
+      if (filename.includes('_mask_')) subFolder = 'Masks';
+      else if (filename.endsWith('.png')) subFolder = 'Pictures';
+      else if (filename.endsWith('.gbr')) subFolder = 'Gerbers';
+
+      const reader = new FileReader();
+      reader.onloadend = function() {
+        const dataUrl = reader.result;
+        const mime = blob.type || 'application/octet-stream';
+
+        const body = document.getElementById('fmBody');
+        if (body && document.getElementById('fileModal').style.display === 'flex') {
+          const oldPrev = document.getElementById('expPreviewBox');
+          if (oldPrev) oldPrev.remove();
+          const box = document.createElement('div');
+          box.id = 'expPreviewBox';
+          box.style.cssText = 'margin-top:10px;text-align:center;background:#090c10;padding:8px;border-radius:6px;border:1px solid #30363d;';
+          let inner = `<div style="font-size:10px;color:#3fb950;margin-bottom:4px;font-family:monospace;">SAVED TO: Internal Storage/PocketPCB/${subFolder}/${filename}</div>`;
+          if (filename.endsWith('.png')) {
+            inner += `<img src="${dataUrl}" style="max-width:100%;max-height:140px;border:1px solid #30363d;border-radius:4px;margin-top:4px;" />`;
+          }
+          box.innerHTML = inner;
+          body.appendChild(box);
+        }
+
+        if (window.AndroidSaver && window.AndroidSaver.saveFile) {
+          window.AndroidSaver.saveFile(dataUrl, subFolder, filename, mime);
+        }
+      };
+      reader.readAsDataURL(blob);
+    };
+
+    // Also auto-save .json into Internal Storage/PocketPCB/Projects/ when saving a project
+    const _origSaveNamed = saveNamedProject;
+    saveNamedProject = function() {
+      _origSaveNamed();
+      const payload = JSON.stringify({ projectName, board, components, traces, vias }, null, 2);
+      saveBlobAndroid(new Blob([payload], { type: 'application/json' }), projectName + '.json');
+    };
+    // Group all exports & backups inside Internal Storage/PocketPCB/<projectName>/
+    saveBlobAndroid = function(blob, filename) {
+      const folder = projectName || 'untitled_pcb';
+      const reader = new FileReader();
+      reader.onloadend = function() {
+        const dataUrl = reader.result;
+        const mime = blob.type || 'application/octet-stream';
+
+        const body = document.getElementById('fmBody');
+        if (body && document.getElementById('fileModal').style.display === 'flex') {
+          const oldPrev = document.getElementById('expPreviewBox');
+          if (oldPrev) oldPrev.remove();
+          const box = document.createElement('div');
+          box.id = 'expPreviewBox';
+          box.style.cssText = 'margin-top:10px;text-align:center;background:#090c10;padding:8px;border-radius:6px;border:1px solid #30363d;';
+          let inner = `<div style="font-size:10px;color:#3fb950;margin-bottom:4px;font-family:monospace;">SAVED: Internal Storage/PocketPCB/${folder}/${filename}</div>`;
+          if (filename.endsWith('.png')) {
+            inner += `<img src="${dataUrl}" style="max-width:100%;max-height:140px;border:1px solid #30363d;border-radius:4px;margin-top:4px;" />`;
+          }
+          box.innerHTML = inner;
+          body.appendChild(box);
+        }
+
+        if (window.AndroidSaver && window.AndroidSaver.saveFile) {
+          window.AndroidSaver.saveFile(dataUrl, folder, filename, mime);
+        }
+      };
+      reader.readAsDataURL(blob);
+    };
+
+    // Ensure Gerber button calls saveBlobAndroid with octet-stream
+    exportGerber = function() {
+      let gbr = [
+        '%FSLAX25Y25*%', '%MOMM*%',
+        `G04 POCKETPCB (${projectName}) RS-274X Top Copper*`,
+        '%ADD10C,0.4000*%', '%ADD11C,1.6000*%', 'D10*'
+      ];
+      traces.filter(t => t.layer === 'top').forEach(t => {
+        gbr.push(`X${Math.round((t.x1 / PX_PER_MM) * 100000)}Y${Math.round((-t.y1 / PX_PER_MM) * 100000)}D02*`);
+        gbr.push(`X${Math.round((t.x2 / PX_PER_MM) * 100000)}Y${Math.round((-t.y2 / PX_PER_MM) * 100000)}D01*`);
+      });
+      gbr.push('D11*');
+      vias.forEach(v => {
+        gbr.push(`X${Math.round((v.x / PX_PER_MM) * 100000)}Y${Math.round((-v.y / PX_PER_MM) * 100000)}D03*`);
+      });
+      gbr.push('M02*');
+      saveBlobAndroid(new Blob([gbr.join('\n')], { type: 'application/octet-stream' }), projectName + '_top_copper.gbr');
+    };
+    // Uniform dark styling for all Export buttons (no misleading blue selection borders)
+    openExportModal = function() {
+      const m = document.getElementById('fileModal');
+      document.getElementById('fmTitle').innerText = 'EXPORT PCB FILES';
+      document.getElementById('fmBody').innerHTML = `
+        <div class="exp-grid">
+          <button class="tool-btn" style="padding:11px;font-size:10px;" onclick="exportImage('photo')"><span>PCB PICTURE (.PNG)</span></button>
+          <button class="tool-btn" style="padding:11px;font-size:10px;" onclick="exportImage('mask_top')"><span>TOP ETCH MASK (.PNG)</span></button>
+          <button class="tool-btn" style="padding:11px;font-size:10px;" onclick="exportImage('mask_bot')"><span>BOT ETCH MASK (.PNG)</span></button>
+          <button class="tool-btn" style="padding:11px;font-size:10px;" onclick="exportGerberDirect()"><span>COMPLETE GERBER SET</span></button>
+          <button class="tool-btn" style="padding:11px;font-size:10px;grid-column:span 2;" onclick="downloadJsonBackup()"><span>BACKUP PROJECT (.JSON)</span></button>
+        </div>`;
+      m.style.display = 'flex';
+    };
+
+    // Direct Base64 Gerber Generator -> Saves straight to Internal Storage/PocketPCB/<project>/
+    function exportGerberDirect() {
+      const folder = projectName || 'untitled_pcb';
+      const filename = folder + '_top_copper.gbr';
+      let gbr = [
+        '%FSLAX25Y25*%',
+        '%MOMM*%',
+        `G04 POCKETPCB (${folder}) RS-274X Top Copper*`,
+        '%ADD10C,0.4000*%',
+        '%ADD11C,1.6000*%',
+        'D10*'
+      ];
+      traces.filter(t => t.layer === 'top').forEach(t => {
+        gbr.push(`X${Math.round((t.x1 / PX_PER_MM) * 100000)}Y${Math.round((-t.y1 / PX_PER_MM) * 100000)}D02*`);
+        gbr.push(`X${Math.round((t.x2 / PX_PER_MM) * 100000)}Y${Math.round((-t.y2 / PX_PER_MM) * 100000)}D01*`);
+      });
+      gbr.push('D11*');
+      vias.forEach(v => {
+        gbr.push(`X${Math.round((v.x / PX_PER_MM) * 100000)}Y${Math.round((-v.y / PX_PER_MM) * 100000)}D03*`);
+      });
+      gbr.push('M02*');
+
+      const gbrText = gbr.join('\n') + '\n';
+      const b64 = btoa(unescape(encodeURIComponent(gbrText)));
+
+      const body = document.getElementById('fmBody');
+      if (body) {
+        const oldPrev = document.getElementById('expPreviewBox');
+        if (oldPrev) oldPrev.remove();
+        const box = document.createElement('div');
+        box.id = 'expPreviewBox';
+        box.style.cssText = 'margin-top:10px;text-align:center;background:#090c10;padding:8px;border-radius:6px;border:1px solid #30363d;';
+        box.innerHTML = `<div style="font-size:10px;color:#3fb950;font-family:monospace;">SAVED: Internal Storage/PocketPCB/${folder}/${filename}</div>`;
+        body.appendChild(box);
+      }
+
+      if (window.AndroidSaver && window.AndroidSaver.saveFile) {
+        window.AndroidSaver.saveFile('data:application/octet-stream;base64,' + b64, folder, filename, 'application/octet-stream');
+      } else {
+        alert('AndroidSaver not ready');
+      }
+    }
+    // Complete 6-File Manufacturing Gerber + Excellon Drill Package
+    function writeGbrAsset(folder, filename, content) {
+      const b64 = btoa(unescape(encodeURIComponent(content)));
+      if (window.AndroidSaver && window.AndroidSaver.saveFile) {
+        window.AndroidSaver.saveFile('data:application/octet-stream;base64,' + b64, folder, filename, 'application/octet-stream');
+      }
+    }
+
+    function toGbrCoord(px) {
+      return Math.round((px / PX_PER_MM) * 100000);
+    }
+
+    exportGerberDirect = function() {
+      const folder = projectName || 'untitled_pcb';
+      const hdr = ['%FSLAX25Y25*%', '%MOMM*%'];
+      const padCoords = [];
+      const drillCoords = [];
+
+      // Collect all rotated component pads
+      components.forEach(c => {
+        const tpl = LIB[c.type]; if (!tpl) return;
+        const rad = (c.rot * Math.PI) / 180;
+        const cos = Math.round(Math.cos(rad)), sin = Math.round(Math.sin(rad));
+        tpl.pads.forEach(p => {
+          const wx = c.x + (p.dx * cos - p.dy * sin);
+          const wy = c.y + (p.dx * sin + p.dy * cos);
+          padCoords.push({ x: wx, y: wy, smd: !!p.smd, shape: p.shape || 'circle' });
+          if (!p.smd) drillCoords.push({ x: wx, y: wy, via: false });
+        });
+      });
+      vias.forEach(v => drillCoords.push({ x: v.x, y: v.y, via: true }));
+
+      // Helper for Top (.gtl) and Bottom (.gbl) Copper
+      function buildCopperLayer(layerName, label) {
+        const lines = [...hdr, `G04 POCKETPCB (${folder}) ${label}*`, '%ADD10C,0.4000*%', '%ADD11C,1.6000*%', '%ADD12R,1.6000X1.6000*%', 'D10*'];
+        traces.filter(t => t.layer === layerName).forEach(t => {
+          lines.push(`X${toGbrCoord(t.x1)}Y${toGbrCoord(-t.y1)}D02*`);
+          lines.push(`X${toGbrCoord(t.x2)}Y${toGbrCoord(-t.y2)}D01*`);
+        });
+        padCoords.forEach(p => {
+          if (p.smd && layerName !== 'top') return;
+          lines.push(p.shape === 'square' || p.smd ? 'D12*' : 'D11*');
+          lines.push(`X${toGbrCoord(p.x)}Y${toGbrCoord(-p.y)}D03*`);
+        });
+        lines.push('D11*');
+        vias.forEach(v => lines.push(`X${toGbrCoord(v.x)}Y${toGbrCoord(-v.y)}D03*`));
+        lines.push('M02*');
+        return lines.join('\n') + '\n';
+      }
+
+      // 1. Top Copper (.gtl) & 2. Bottom Copper (.gbl)
+      writeGbrAsset(folder, folder + '_top_copper.gtl', buildCopperLayer('top', 'Top Copper'));
+      writeGbrAsset(folder, folder + '_bottom_copper.gbl', buildCopperLayer('bottom', 'Bottom Copper'));
+
+      // 3. Top Solder Mask (.gts)
+      const maskLines = [...hdr, `G04 POCKETPCB (${folder}) Top Solder Mask*`, '%ADD11C,1.8000*%', 'D11*'];
+      padCoords.forEach(p => maskLines.push(`X${toGbrCoord(p.x)}Y${toGbrCoord(-p.y)}D03*`));
+      vias.forEach(v => maskLines.push(`X${toGbrCoord(v.x)}Y${toGbrCoord(-v.y)}D03*`));
+      maskLines.push('M02*');
+      writeGbrAsset(folder, folder + '_top_soldermask.gts', maskLines.join('\n') + '\n');
+
+      // 4. Top Silkscreen (.gto)
+      const silkLines = [...hdr, `G04 POCKETPCB (${folder}) Top Silkscreen*`, '%ADD10C,0.2000*%', 'D10*'];
+      components.forEach(c => {
+        const tpl = LIB[c.type]; if (!tpl || tpl.isPower) return;
+        const hw = (c.rot % 180 === 0 ? tpl.w : tpl.h) / 2;
+        const hh = (c.rot % 180 === 0 ? tpl.h : tpl.w) / 2;
+        const xL = toGbrCoord(c.x - hw), xR = toGbrCoord(c.x + hw);
+        const yT = toGbrCoord(-(c.y - hh)), yB = toGbrCoord(-(c.y + hh));
+        silkLines.push(`X${xL}Y${yT}D02*`, `X${xR}Y${yT}D01*`, `X${xR}Y${yB}D01*`, `X${xL}Y${yB}D01*`, `X${xL}Y${yT}D01*`);
+      });
+      silkLines.push('M02*');
+      writeGbrAsset(folder, folder + '_top_silkscreen.gto', silkLines.join('\n') + '\n');
+
+      // 5. Board Outline (.gko)
+      const bxL = toGbrCoord(-board.w / 2), bxR = toGbrCoord(board.w / 2);
+      const byT = toGbrCoord(board.h / 2), byB = toGbrCoord(-board.h / 2);
+      const outLines = [...hdr, `G04 POCKETPCB (${folder}) Board Outline*`, '%ADD10C,0.2000*%', 'D10*',
+        `X${bxL}Y${byT}D02*`, `X${bxR}Y${byT}D01*`, `X${bxR}Y${byB}D01*`, `X${bxL}Y${byB}D01*`, `X${bxL}Y${byT}D01*`, 'M02*'];
+      writeGbrAsset(folder, folder + '_board_outline.gko', outLines.join('\n') + '\n');
+
+      // 6. Excellon NC Drill File (.drl)
+      const drlLines = ['M48', 'METRIC,TZ', 'T1C0.800', 'T2C0.400', '%'];
+      drlLines.push('T1');
+      drillCoords.filter(d => !d.via).forEach(d => {
+        drlLines.push(`X${(d.x / PX_PER_MM).toFixed(3)}Y${(-d.y / PX_PER_MM).toFixed(3)}`);
+      });
+      drlLines.push('T2');
+      drillCoords.filter(d => d.via).forEach(d => {
+        drlLines.push(`X${(d.x / PX_PER_MM).toFixed(3)}Y${(-d.y / PX_PER_MM).toFixed(3)}`);
+      });
+      drlLines.push('M30');
+      writeGbrAsset(folder, folder + '_drill.drl', drlLines.join('\n') + '\n');
+
+      const body = document.getElementById('fmBody');
+      if (body) {
+        const oldPrev = document.getElementById('expPreviewBox');
+        if (oldPrev) oldPrev.remove();
+        const box = document.createElement('div');
+        box.id = 'expPreviewBox';
+        box.style.cssText = 'margin-top:10px;text-align:left;background:#090c10;padding:8px 10px;border-radius:6px;border:1px solid #30363d;font-size:10px;color:#3fb950;font-family:monospace;line-height:1.5;';
+        box.innerHTML = `COMPLETE GERBER SET SAVED TO:<br>Internal Storage/PocketPCB/${folder}/<br>• ${folder}_top_copper.gtl<br>• ${folder}_bottom_copper.gbl<br>• ${folder}_top_soldermask.gts<br>• ${folder}_top_silkscreen.gto<br>• ${folder}_board_outline.gko<br>• ${folder}_drill.drl`;
+        body.appendChild(box);
+      }
+    };
+    // RS-274X Gerber & Excellon Drill Parser + Inspector
+    let gbrLayers = [];
+    let gbrCam = { x: 0, y: 0, scale: 1.0, dragging: false, lx: 0, ly: 0, pinch: null, initScale: 1 };
+
+    function parseRS274X(text) {
+      const apertures = {};
+      const ops = [];
+      let curAp = 0.4, curShape = 'C', curX = 0, curY = 0;
+
+      text.split(/\r?\n/).forEach(raw => {
+        const line = raw.trim();
+        if (!line || line.startsWith('G04') || line.startsWith('M02')) return;
+        const apMatch = line.match(/^%ADD(\d+)([CR]),([0-9.]+)/);
+        if (apMatch) {
+          apertures[apMatch[1]] = { shape: apMatch[2], size: parseFloat(apMatch[3]) };
+          return;
+        }
+        const dSel = line.match(/^D(\d+)\*$/);
+        if (dSel && parseInt(dSel[1]) >= 10 && apertures[dSel[1]]) {
+          curAp = apertures[dSel[1]].size;
+          curShape = apertures[dSel[1]].shape;
+          return;
+        }
+        const coord = line.match(/^(?:X(-?\d+))?(?:Y(-?\d+))?D0([123])\*$/);
+        if (coord) {
+          const nx = coord[1] !== undefined ? (parseInt(coord[1]) / 100000) * PX_PER_MM : curX;
+          const ny = coord[2] !== undefined ? -(parseInt(coord[2]) / 100000) * PX_PER_MM : curY;
+          const dCode = coord[3];
+          if (dCode === '1') ops.push({ type: 'line', x1: curX, y1: curY, x2: nx, y2: ny, w: curAp * PX_PER_MM });
+          else if (dCode === '3') ops.push({ type: 'flash', x: nx, y: ny, w: curAp * PX_PER_MM, shape: curShape });
+          curX = nx; curY = ny;
+        }
+      });
+      return ops;
+    }
+
+    function parseExcellon(text) {
+      const tools = {};
+      const ops = [];
+      let curDia = 0.8;
+      text.split(/\r?\n/).forEach(raw => {
+        const line = raw.trim();
+        const tDef = line.match(/^T(\d+)C([0-9.]+)/);
+        if (tDef) { tools['T' + tDef[1]] = parseFloat(tDef[2]); return; }
+        if (tools[line]) { curDia = tools[line]; return; }
+        const hit = line.match(/^X(-?[0-9.]+)Y(-?[0-9.]+)$/);
+        if (hit) {
+          ops.push({ type: 'drill', x: parseFloat(hit[1]) * PX_PER_MM, y: -parseFloat(hit[2]) * PX_PER_MM, w: curDia * PX_PER_MM });
+        }
+      });
+      return ops;
+    }
+    function buildGerberStrings() {
+      const hdr = ['%FSLAX25Y25*%', '%MOMM*%'];
+      const pads = [], drills = [];
+      components.forEach(c => {
+        const tpl = LIB[c.type]; if (!tpl) return;
+        const rad = (c.rot * Math.PI) / 180, cos = Math.round(Math.cos(rad)), sin = Math.round(Math.sin(rad));
+        tpl.pads.forEach(p => {
+          const wx = c.x + (p.dx * cos - p.dy * sin), wy = c.y + (p.dx * sin + p.dy * cos);
+          pads.push({ x: wx, y: wy, smd: !!p.smd, shape: p.shape || 'circle' });
+          if (!p.smd) drills.push({ x: wx, y: wy, via: false });
+        });
+      });
+      vias.forEach(v => drills.push({ x: v.x, y: v.y, via: true }));
+
+      const mkCu = (lyr) => {
+        const l = [...hdr, '%ADD10C,0.4000*%', '%ADD11C,1.6000*%', '%ADD12R,1.6000X1.6000*%', 'D10*'];
+        traces.filter(t => t.layer === lyr).forEach(t => l.push(`X${toGbrCoord(t.x1)}Y${toGbrCoord(-t.y1)}D02*`, `X${toGbrCoord(t.x2)}Y${toGbrCoord(-t.y2)}D01*`));
+        pads.forEach(p => { if (!p.smd || lyr === 'top') l.push(p.shape === 'square' || p.smd ? 'D12*' : 'D11*', `X${toGbrCoord(p.x)}Y${toGbrCoord(-p.y)}D03*`); });
+        l.push('D11*'); vias.forEach(v => l.push(`X${toGbrCoord(v.x)}Y${toGbrCoord(-v.y)}D03*`)); l.push('M02*');
+        return l.join('\n');
+      };
+
+      const mask = [...hdr, '%ADD11C,1.8000*%', 'D11*'];
+      pads.forEach(p => mask.push(`X${toGbrCoord(p.x)}Y${toGbrCoord(-p.y)}D03*`));
+      vias.forEach(v => mask.push(`X${toGbrCoord(v.x)}Y${toGbrCoord(-v.y)}D03*`));
+      mask.push('M02*');
+
+      const silk = [...hdr, '%ADD10C,0.2000*%', 'D10*'];
+      components.forEach(c => {
+        const tpl = LIB[c.type]; if (!tpl || tpl.isPower) return;
+        const hw = (c.rot % 180 === 0 ? tpl.w : tpl.h) / 2, hh = (c.rot % 180 === 0 ? tpl.h : tpl.w) / 2;
+        const xL = toGbrCoord(c.x - hw), xR = toGbrCoord(c.x + hw), yT = toGbrCoord(-(c.y - hh)), yB = toGbrCoord(-(c.y + hh));
+        silk.push(`X${xL}Y${yT}D02*`, `X${xR}Y${yT}D01*`, `X${xR}Y${yB}D01*`, `X${xL}Y${yB}D01*`, `X${xL}Y${yT}D01*`);
+      });
+      silk.push('M02*');
+
+      const bxL = toGbrCoord(-board.w / 2), bxR = toGbrCoord(board.w / 2), byT = toGbrCoord(board.h / 2), byB = toGbrCoord(-board.h / 2);
+      const out = [...hdr, '%ADD10C,0.2000*%', 'D10*', `X${bxL}Y${byT}D02*`, `X${bxR}Y${byT}D01*`, `X${bxR}Y${byB}D01*`, `X${bxL}Y${byB}D01*`, `X${bxL}Y${byT}D01*`, 'M02*'].join('\n');
+
+      const drl = ['M48', 'METRIC,TZ', 'T1C0.800', 'T2C0.400', '%', 'T1'];
+      drills.filter(d => !d.via).forEach(d => drl.push(`X${(d.x / PX_PER_MM).toFixed(3)}Y${(-d.y / PX_PER_MM).toFixed(3)}`));
+      drl.push('T2');
+      drills.filter(d => d.via).forEach(d => drl.push(`X${(d.x / PX_PER_MM).toFixed(3)}Y${(-d.y / PX_PER_MM).toFixed(3)}`));
+      drl.push('M30');
+
+      return [
+        { name: 'Top Cu (.gtl)', color: 'rgba(248, 81, 73, 0.85)', on: true, ops: parseRS274X(mkCu('top')) },
+        { name: 'Bot Cu (.gbl)', color: 'rgba(47, 129, 247, 0.85)', on: true, ops: parseRS274X(mkCu('bottom')) },
+        { name: 'Mask (.gts)', color: 'rgba(163, 113, 247, 0.55)', on: true, ops: parseRS274X(mask.join('\n')) },
+        { name: 'Silk (.gto)', color: '#f0f6fc', on: true, ops: parseRS274X(silk.join('\n')) },
+        { name: 'Outline (.gko)', color: '#3fb950', on: true, ops: parseRS274X(out) },
+        { name: 'Drill (.drl)', color: '#090c10', on: true, ops: parseExcellon(drl.join('\n')) }
+      ];
+    }
+
+    function openGerberViewer() {
+      gbrLayers = buildGerberStrings();
+      const modal = document.getElementById('gbrModal');
+      modal.style.display = 'flex';
+      const gc = document.getElementById('gbrCanvas');
+      gc.width = window.innerWidth; gc.height = window.innerHeight - 74;
+      gbrCam = { x: gc.width / 2, y: gc.height / 2, scale: 0.9, dragging: false, lx: 0, ly: 0, pinch: null, initScale: 0.9 };
+      renderGbrToggles(); drawGerber();
+    }
+
+    function loadExternalGerber(ev) {
+      const f = ev.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const isDrl = f.name.toLowerCase().endsWith('.drl');
+        const ops = isDrl ? parseExcellon(r.result) : parseRS274X(r.result);
+        gbrLayers.push({ name: f.name, color: '#e3b341', on: true, ops });
+        renderGbrToggles(); drawGerber();
+      };
+      r.readAsText(f);
+    }
+
+    function renderGbrToggles() {
+      document.getElementById('gbrToggles').innerHTML = gbrLayers.map((l, i) =>
+        `<button class="cat-tab ${l.on ? 'active' : ''}" style="${l.on ? 'border-color:' + l.color : ''}" onclick="gbrLayers[${i}].on=!gbrLayers[${i}].on;renderGbrToggles();drawGerber()">${l.name}</button>`
+      ).join('');
+    }
+
+    function drawGerber() {
+      const gc = document.getElementById('gbrCanvas');
+      const gctx = gc.getContext('2d');
+      gctx.fillStyle = '#090c10'; gctx.fillRect(0, 0, gc.width, gc.height);
+      gctx.save(); gctx.translate(gbrCam.x, gbrCam.y); gctx.scale(gbrCam.scale, gbrCam.scale);
+
+      gbrLayers.forEach(lyr => {
+        if (!lyr.on) return;
+        gctx.strokeStyle = lyr.color; gctx.fillStyle = lyr.color; gctx.lineCap = 'round';
+        lyr.ops.forEach(op => {
+          if (op.type === 'line') {
+            gctx.lineWidth = Math.max(1.5, op.w);
+            gctx.beginPath(); gctx.moveTo(op.x1, op.y1); gctx.lineTo(op.x2, op.y2); gctx.stroke();
+          } else if (op.type === 'flash') {
+            if (op.shape === 'R') gctx.fillRect(op.x - op.w / 2, op.y - op.w / 2, op.w, op.w);
+            else { gctx.beginPath(); gctx.arc(op.x, op.y, op.w / 2, 0, Math.PI * 2); gctx.fill(); }
+          } else if (op.type === 'drill') {
+            gctx.beginPath(); gctx.arc(op.x, op.y, op.w / 2, 0, Math.PI * 2); gctx.fill();
+            gctx.strokeStyle = '#e3b341'; gctx.lineWidth = 1; gctx.stroke();
+          }
+        });
+      });
+      gctx.restore();
+    }
+
+    const gcEl = document.getElementById('gbrCanvas');
+    gcEl.addEventListener('touchstart', e => {
+      if (e.touches.length === 2) { gbrCam.dragging = false; gbrCam.pinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); gbrCam.initScale = gbrCam.scale; return; }
+      gbrCam.dragging = true; gbrCam.lx = e.touches[0].clientX; gbrCam.ly = e.touches[0].clientY;
+    });
+    gcEl.addEventListener('touchmove', e => {
+      if (e.touches.length === 2 && gbrCam.pinch) {
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        gbrCam.scale = Math.min(Math.max(0.25, gbrCam.initScale * (d / gbrCam.pinch)), 5); drawGerber(); return;
+      }
+      if (gbrCam.dragging) { gbrCam.x += e.touches[0].clientX - gbrCam.lx; gbrCam.y += e.touches[0].clientY - gbrCam.ly; gbrCam.lx = e.touches[0].clientX; gbrCam.ly = e.touches[0].clientY; drawGerber(); }
+    });
+    gcEl.addEventListener('touchend', () => { gbrCam.dragging = false; gbrCam.pinch = null; });
+    // Tactile Web Audio CAD Sound Engine (Zero external audio files)
+    let sfxEnabled = localStorage.getItem('pocketpcb_sfx') !== 'off';
+    let audioCtx = null;
+    const sfxEl = document.getElementById('sfxBtn');
+    if (sfxEl) { sfxEl.innerText = sfxEnabled ? '🔊 SFX:ON' : '🔇 SFX:OFF'; sfxEl.style.color = sfxEnabled ? '#e3b341' : '#8b949e'; sfxEl.style.borderColor = sfxEnabled ? '#e3b341' : '#30363d'; }
+
+    document.addEventListener("touchstart", function unlockAudio(){ if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if(audioCtx.state==="suspended") audioCtx.resume(); }, {passive:true});
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      localStorage.setItem('pocketpcb_sfx', sfxEnabled ? 'on' : 'off');
+      if (sfxEl) { sfxEl.innerText = sfxEnabled ? '🔊 SFX:ON' : '🔇 SFX:OFF'; sfxEl.style.color = sfxEnabled ? '#e3b341' : '#8b949e'; sfxEl.style.borderColor = sfxEnabled ? '#e3b341' : '#30363d'; }
+      if (sfxEnabled) playSfx('tick');
+    }
+
+    function playSfx(type) {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'tick') {
+          // Cyberpunk holographic HUD micro-chirp
+          const osc = audioCtx.createOscillator();
+          const mod = audioCtx.createOscillator();
+          const modGain = audioCtx.createGain();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          mod.type = 'sawtooth';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(920, now + 0.022);
+          mod.frequency.setValueAtTime(180, now);
+          modGain.gain.setValueAtTime(120, now);
+          gain.gain.setValueAtTime(0.032, now);
+          gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.026);
+          mod.connect(modGain); modGain.connect(osc.frequency);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); mod.start(now);
+          osc.stop(now + 0.026); mod.stop(now + 0.026);
+        } else if (type === 'snap') {
+          // Cyber-lock magnetic circuit pulse
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(480, now);
+          osc.frequency.exponentialRampToValueAtTime(1120, now + 0.032);
+          gain.gain.setValueAtTime(0.035, now);
+          gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.035);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.035);
+        } else if (type === 'place') {
+          // Deep cyberpunk sub-bass synth drop (135Hz -> 42Hz)
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(135, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.085);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(420, now);
+          filter.frequency.exponentialRampToValueAtTime(90, now + 0.085);
+          gain.gain.setValueAtTime(0.075, now);
+          gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.09);
+          osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (type === 'delete') {
+          // Sci-fi power-down discharge sweep
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.095);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(700, now);
+          filter.frequency.exponentialRampToValueAtTime(100, now + 0.095);
+          gain.gain.setValueAtTime(0.055, now);
+          gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.1);
+          osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'chime') {
+          // Futuristic cyberdeck telemetry 3-note pulse
+          [440, 659.25, 880].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+            gain.gain.setValueAtTime(0.032, now + idx * 0.045);
+            gain.gain.exponentialRampToValueAtTime(0.0005, now + idx * 0.045 + 0.09);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.045); osc.stop(now + idx * 0.045 + 0.09);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // Play warm tap on EVERY button & modal card click across the entire app
+    document.addEventListener('click', function(e) {
+      if (e.target.closest('button, .tool-btn, .cat-tab, .part-card, .mini-btn, .close-btn')) {
+        playSfx('tick');
+      }
+    }, true);
+
+    const _sfxPlace = placeNewPart; placeNewPart = function(t) { playSfx('place'); _sfxPlace(t); };
+    const _sfxCopy = copySelected; copySelected = function() { playSfx('place'); _sfxCopy(); };
+    const _sfxDel = deleteSelected; deleteSelected = function() { playSfx('delete'); _sfxDel(); };
+    const _sfxUndo = undoLast; undoLast = function() { playSfx('delete'); _sfxUndo(); };
+    const _sfxSave = saveNamedProject; saveNamedProject = function() { _sfxSave(); playSfx('chime'); };
+    const _sfxGbr = exportGerberDirect; exportGerberDirect = function() { _sfxGbr(); playSfx('chime'); };
+    const _sfxImg = exportImage; exportImage = function(m) { _sfxImg(m); playSfx('chime'); };
+
+    let lastSnappedRef = null;
+    const _sfxSnap = snapToTerminalOrGrid;
+    snapToTerminalOrGrid = function(sx, sy) {
+      const res = _sfxSnap(sx, sy);
+      const curKey = snappedPadPt ? `${snappedPadPt.x},${snappedPadPt.y}` : null;
+      if (curKey && curKey !== lastSnappedRef) playSfx('snap');
+      lastSnappedRef = curKey;
+      return res;
+    };
+  </script>
+  <script src="cordova.js"></script>
+</body>
+</html>
