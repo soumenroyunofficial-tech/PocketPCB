@@ -9,6 +9,20 @@ PocketPCB is an Android-based PCB design environment for creating circuit board 
 **Developer:** Soumen Roy  
 **License:** MIT
 
+[![Latest Release](https://img.shields.io/github/v/release/soumenroyunofficial-tech/PocketPCB?label=Download)](https://github.com/soumenroyunofficial-tech/PocketPCB/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+## Download
+
+**[Download PocketPCB v1.0.0 APK](https://github.com/soumenroyunofficial-tech/PocketPCB/releases/download/v1.0.0/PocketPCB-v1.0-signed.apk)**
+
+1. Download the APK to your Android device.
+2. Open the downloaded file.
+3. If Android asks, allow installation from that source.
+4. Review the requested permissions and complete installation.
+
+Only install APKs from this repository's official [Releases](https://github.com/soumenroyunofficial-tech/PocketPCB/releases) page. Android may display a warning because the APK is distributed outside Google Play.
+
 ## Screenshots
 
 ### PCB Editor
@@ -47,81 +61,74 @@ PocketPCB is an Android-based PCB design environment for creating circuit board 
 
 ## Technology
 
-- HTML5
-- CSS3
-- JavaScript
-- Canvas 2D
-- Web Audio API
-- Apache Cordova
-- Java for the Android native bridge
+- HTML5, CSS3 and JavaScript
+- Canvas 2D and Web Audio API
+- Apache Cordova 15.1.0
+- Java Android bridge
 - Gradle
 
-## Project structure
+## Repository layout
 
-```text
-PocketPCBApp/
-├── www/
-├── platforms/
-│   └── android/
-│       ├── app/
-│       │   └── src/main/
-│       │       ├── assets/www/
-│       │       └── java/com/pocketpcb/app/
-│       │           └── MainActivity.java
-│       ├── CordovaLib/
-│       └── gradle/
-├── res/
-├── config.xml
-├── package.json
-├── package-lock.json
-├── README.md
-└── LICENSE
-```
+- `config.xml` — Cordova application configuration
+- `package.json` / `package-lock.json` — Node dependencies and locked versions
+- `platforms/android/` — Android platform project and native bridge
+- `platforms/android/app/src/main/assets/www/` — packaged web application assets
+- `Screenshot_*.png` — application screenshots
+- `LICENSE` — PocketPCB MIT license
+- `THIRD_PARTY_NOTICES.md` — third-party dependency license inventory
 
-## Build
+## Build from source
 
 ### Requirements
 
 - Node.js and npm
-- Java JDK 17
-- Android SDK
-- Android SDK Build Tools
-- Android platform tools
+- JDK 17
+- Android SDK with the Android platform and Build Tools required by the checked-in Cordova Android project
 
-### Install dependencies
+Install the Node dependencies from the repository root:
 
 ```bash
-npm install
+npm ci
 ```
 
-### Build the Android debug APK
-
-The Android platform source is included in this repository.
+Build the Android debug APK:
 
 ```bash
 cd platforms/android
 ./gradlew assembleDebug
 ```
 
-The generated APK is located at:
+The generated APK is:
 
 ```text
 platforms/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Configure your local Android SDK path in `local.properties` if required. Do not commit local SDK paths or signing credentials.
+If needed, configure your local Android SDK path in `platforms/android/local.properties`. This file is machine-specific and must not be committed.
 
-### Release builds
+### Release signing
 
-Release signing requires a private keystore and signing configuration. Never commit your keystore or passwords to the repository.
+A release build must be signed with a private Android signing key. The keystore and signing properties are intentionally excluded from version control. Never upload signing keys, passwords, or private signing configuration to GitHub. See [GitHub's release page](https://github.com/soumenroyunofficial-tech/PocketPCB/releases) for the published APK.
 
-## Storage
+## Compatibility and permissions
 
-PocketPCB uses browser-based project storage and a native Android bridge for saving and loading project files in device storage.
+PocketPCB is distributed as an Android APK. The app is configured for landscape orientation. Android version compatibility depends on the minimum SDK configured by the checked-in Cordova Android project.
+
+The current Android manifest requests storage-related permissions, including All files access. Grant permissions only if you understand why the app needs them. The permission model and Google Play policy requirements should be reviewed before any Play Store distribution.
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE).
+PocketPCB's original project code and documentation are released under the [MIT License](LICENSE), copyright © 2026 Soumen Roy.
+
+Third-party components retain their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The MIT license for PocketPCB does not replace third-party license terms.
+
+## Security
+
+Please do not publish exploitable security issues in public issues. See [SECURITY.md](SECURITY.md) for responsible reporting guidance.
+
+## Contributing
+
+Bug reports, suggestions and code contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Disclaimer
 
