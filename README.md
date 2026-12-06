@@ -10,7 +10,8 @@ PocketPCB is an Android-based PCB design environment for creating circuit board 
 **License:** MIT
 
 [![Latest Release](https://img.shields.io/github/v/release/soumenroyunofficial-tech/PocketPCB?label=Download)](https://github.com/soumenroyunofficial-tech/PocketPCB/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)\n[![Android debug build](https://github.com/soumenroyunofficial-tech/PocketPCB/actions/workflows/android-debug.yml/badge.svg)](https://github.com/soumenroyunofficial-tech/PocketPCB/actions/workflows/android-debug.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Android debug build](https://github.com/soumenroyunofficial-tech/PocketPCB/actions/workflows/android-debug.yml/badge.svg)](https://github.com/soumenroyunofficial-tech/PocketPCB/actions/workflows/android-debug.yml)
 
 ## Download
 
@@ -77,7 +78,11 @@ Only install APKs from this repository's official [Releases](https://github.com/
 - `LICENSE` — PocketPCB MIT license
 - `THIRD_PARTY_NOTICES.md` — third-party dependency license inventory
 
-## Continuous integration\n\nGitHub Actions attempts an Android debug build for pushes to `main`, pull requests targeting `main`, and manual workflow runs. The workflow result is visible in the [Actions tab](https://github.com/soumenroyunofficial-tech/PocketPCB/actions).\n\n## Build from source
+## Continuous integration
+
+GitHub Actions attempts an Android debug build for pushes to `main`, pull requests targeting `main`, and manual workflow runs. The workflow result is visible in the [Actions tab](https://github.com/soumenroyunofficial-tech/PocketPCB/actions).
+
+## Build from source
 
 ### Requirements
 
