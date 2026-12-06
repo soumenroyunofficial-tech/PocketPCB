@@ -27,19 +27,19 @@ Only install APKs from this repository's official [Releases](https://github.com/
 ## Screenshots
 
 ### PCB Editor
-![PocketPCB PCB Editor](Screenshot_20261206_100311_PocketPCB.png)
+![PocketPCB PCB Editor](Screenshot_20261206_100451_PocketPCB.png)
 
 ### Component Footprint Library
-![PocketPCB Component Footprint Library](Screenshot_20261206_100352_PocketPCB.png)
+![PocketPCB Component Footprint Library](Screenshot_20261206_100311_PocketPCB.png)
 
 ### Gerber & Drill Inspector
-![PocketPCB Gerber Inspector](Screenshot_20261206_100402_PocketPCB.png)
+![PocketPCB Gerber Inspector](Screenshot_20261206_100352_PocketPCB.png)
 
 ### Projects & Import
-![PocketPCB Projects and Import](Screenshot_20261206_100408_PocketPCB.png)
+![PocketPCB Projects and Import](Screenshot_20261206_100402_PocketPCB.png)
 
 ### PCB Export Center
-![PocketPCB Export Center](Screenshot_20261206_100451_PocketPCB.png)
+![PocketPCB Export Center](Screenshot_20261206_100408_PocketPCB.png)
 
 ## Features
 
